@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "description": "__MSG_extDescription__",
   "minimum_chrome_version": "140",
   "background": {
@@ -20,6 +20,7 @@
       ],
       "css": [
         "content.css",
+        "foxtranslate-theme.css",
         "translation-styles.css"
       ],
       "run_at": "document_idle",
@@ -108,7 +109,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "icons/icon48.png"
+        "icons/icon48.png",
+        "icons/ui-clay.webp"
       ],
       "matches": [
         "http://*/*",

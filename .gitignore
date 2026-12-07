@@ -34,5 +34,6 @@ reports/
 # Restored or generated image assets
 public/engine-icons/*.png
 public/icons/icon*.png
+public/icons/ui-clay.webp
 store-assets/screenshots/
 store-assets/promo/

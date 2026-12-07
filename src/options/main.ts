@@ -5,6 +5,7 @@ import type { SubtitlePatch, SubtitlePreferences } from '../shared/config'
 import { featureCopy } from '../shared/featureCopy'
 import { uiCopy } from '../shared/interface'
 import { appNavigation } from '../shared/appShell'
+import { clayIcon, type ClayIcon } from '../shared/ui/clayIcon'
 import { checkLatestRelease, RELEASES_URL } from '../shared/releases'
 /**
  * Foxtranslate options — 设置页逻辑（原生 TS，无框架，中文 UI，左侧竖排标签页导航）。
@@ -411,6 +412,11 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id']
 
+const tabIcons: Partial<Record<TabId, ClayIcon>> = {
+  general: 'general', engine: 'engine', style: 'style',
+  interaction: 'interaction', video: 'video', hotkeys: 'hotkeys',
+}
+
 /** 导航/页标题文案：随界面语言切换（auto 先解析为浏览器界面语言；zh-CN 时即 TABS 内的中文原文） */
 function tabLabel(id: TabId, zh: string): string {
   if (id === 'about') return uiCopy('about', config.uiLang)
@@ -462,15 +468,19 @@ function buildShell(root: HTMLElement): void {
   let groupItems: HTMLElement = nav
   for (const tab of TABS) {
     if (tab.id === 'about') continue
-    const btn = el('button', 'nav-btn', tabLabel(tab.id, tab.label))
+    const btn = el('button', 'nav-btn')
     btn.type = 'button'
     btn.dataset.tab = tab.id
+    const icon = tabIcons[tab.id]
+    if (icon) btn.append(clayIcon(icon))
+    btn.append(el('span', 'nav-label', tabLabel(tab.id, tab.label)))
     if (tab.id === 'general') {
       nav.append(el('span', 'nav-group', uiCopy('defaults', config.uiLang)))
     } else if (tab.id === 'experts' || tab.id === 'words') {
       const group = el('details', 'settings-nav-group')
       const label = el('summary', 'nav-group')
       label.dataset.group = tab.id === 'experts' ? 'assist' : 'data'
+      label.append(clayIcon(tab.id === 'experts' ? 'reading' : 'privacy'), el('span', 'nav-label'))
       groupItems = el('div', 'settings-nav-items')
       group.append(label, groupItems)
       nav.append(group)
@@ -540,13 +550,14 @@ function renderContent(): void {
     workspaceNav = navigation
   }
   for (const summary of document.querySelectorAll<HTMLElement>('.settings-nav-group > summary')) {
-    summary.textContent = uiCopy(summary.dataset.group === 'assist' ? 'assist' : 'data', config.uiLang)
+    const label = summary.querySelector('.nav-label')
+    if (label) label.textContent = uiCopy(summary.dataset.group === 'assist' ? 'assist' : 'data', config.uiLang)
   }
   // 导航标签随界面语言刷新（uiLang 切换后重渲染即更新）
   document.querySelectorAll<HTMLButtonElement>('button[data-tab]').forEach((b) => {
     const navTab = TABS.find((x) => x.id === b.dataset.tab)
     if (!navTab) return
-    const label = b.querySelector('.about-label') ?? b
+    const label = b.querySelector('.about-label, .nav-label') ?? b
     label.textContent = tabLabel(navTab.id, navTab.label)
   })
   contentEl.replaceChildren()
@@ -954,8 +965,22 @@ function renderEngine(root: HTMLElement): void {
   title.id = 'engine-detail-title'
   title.tabIndex = -1
   const description = adding ? ot('opt.s15', '填写新引擎信息，保存后自动设为当前翻译引擎。') : selected.desc
-  detail.append(title)
-  if (description) detail.append(el('p', 'card-desc engine-description', description))
+  const header = el('div', 'engine-detail-header')
+  const heading = el('div', 'engine-detail-heading')
+  heading.append(title)
+  if (description) heading.append(el('p', 'card-desc engine-description', description))
+  header.append(heading)
+  if (!adding && selected.id !== currentId) {
+    const activate = el('button', 'btn', featureCopy('useEngine', config.uiLang))
+    activate.type = 'button'
+    activate.addEventListener('click', async () => {
+      activate.disabled = true
+      await patchEngine(engine => ({ ...engine, provider: selected.id }), true)
+      if (activate.isConnected) activate.disabled = false
+    })
+    header.append(activate)
+  }
+  detail.append(header)
   const configArea = el('div', 'engine-config')
   if (adding) {
     configArea.append(buildCustomEngineForm(null))
@@ -963,7 +988,7 @@ function renderEngine(root: HTMLElement): void {
     buildProviderConfig(configArea, selected.id)
   }
   detail.append(configArea)
-  if (!adding) detail.append(buildEngineTest(selected.id, selected.id === currentId))
+  if (!adding) detail.append(buildEngineTest(selected.id))
   workspace.append(services, detail)
 
   const batchCard = card(ot('opt.translationPerformance', '翻译性能'), ot('opt.concurrencyHint', '建议先使用默认值，再按速度、稳定性和服务商限制调整。同一服务账户在各页面间共享并发上限，调整后应用于后续请求。'))
@@ -990,7 +1015,7 @@ function renderEngine(root: HTMLElement): void {
   root.append(workspace, batchCard)
 }
 
-function buildEngineTest(provider: string, isCurrent: boolean): HTMLElement {
+function buildEngineTest(provider: string): HTMLElement {
   const panel = el('div', 'engine-test')
   const testBtn = el('button', 'btn btn-secondary', ot('opt.s16', '测试连接'))
   testBtn.type = 'button'
@@ -1020,16 +1045,6 @@ function buildEngineTest(provider: string, isCurrent: boolean): HTMLElement {
   })
   const actions = el('div', 'toolbar engine-test-actions')
   actions.append(testBtn)
-  if (!isCurrent) {
-    const activate = el('button', 'btn', featureCopy('useEngine', config.uiLang))
-    activate.type = 'button'
-    activate.addEventListener('click', async () => {
-      activate.disabled = true
-      await patchEngine(engine => ({ ...engine, provider }), true)
-      if (activate.isConnected) activate.disabled = false
-    })
-    actions.append(activate)
-  }
   panel.append(
     el('hr', 'engine-divider'),
     actions,

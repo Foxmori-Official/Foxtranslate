@@ -1,0 +1,47 @@
+/* Shared by extension pages and the selection card. All artwork is packaged locally. */
+:root.tv-chrome, .tv-sel-popup {
+  color-scheme: light dark;
+  --tv-bg: light-dark(#faf9f6, #202421);
+  --tv-card: light-dark(#fffefa, #2b2f2c);
+  --tv-sidebar: light-dark(#f0f0eb, #323733);
+  --tv-text: light-dark(#282f2a, #f2f3e9);
+  --tv-text-sub: light-dark(#556059, #c1cbbd);
+  --tv-text-faint: light-dark(#606a61, #b0bcad);
+  --tv-border: light-dark(#e2e3dd, #454e47);
+  --tv-border-strong: light-dark(#aeb8ab, #68756b);
+  --tv-primary: light-dark(#41694e, #b6cfb2);
+  --tv-primary-strong: light-dark(#315841, #cae1c4);
+  --tv-primary-text: light-dark(#254535, #e0efda);
+  --tv-on-primary: light-dark(#fffefa, #223c2e);
+  --tv-primary-soft: light-dark(#dfeade, #3c4e42);
+  --tv-primary-softer: light-dark(#f0f0eb, #323733);
+  --tv-nav-selected: var(--tv-primary-soft);
+  --tv-accent: light-dark(#975239, #efb99c);
+  --tv-danger: light-dark(#ad614e, #ed9a84);
+  --tv-danger-text: light-dark(#943e30, #f6bbaa);
+  --tv-warning: light-dark(#8e622f, #e8c087);
+  --tv-success: light-dark(#3e6947, #afd2ac);
+  --tv-heading-font: 'Yuanti SC', ui-rounded, 'Hiragino Maru Gothic ProN', var(--tv-font);
+  --tv-shadow-lg: 0 14px 34px light-dark(rgb(32 58 39 / 14%), rgb(0 0 0 / 42%));
+}
+
+.tv-clay-icon {
+  position: relative;
+  inline-size: var(--tv-clay-size, 24px);
+  block-size: var(--tv-clay-size, 24px);
+  display: inline-block;
+  flex: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.tv-clay-icon > img {
+  position: absolute;
+  width: 400%;
+  height: 400%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

@@ -1,10 +1,10 @@
 import { uiCopy } from './interface'
-import { outlineIcon } from './ui/icon'
+import { clayIcon } from './ui/clayIcon'
 
 const ROUTES = [
-  { page: 'files', path: 'files.html', icon: 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6' },
-  { page: 'review', path: 'review.html', icon: 'M7 7h13v13H7zM4 16V4h12m-6 9 2 2 4-4' },
-  { page: 'settings', path: 'options.html', icon: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6' },
+  { page: 'files', path: 'files.html' },
+  { page: 'review', path: 'review.html' },
+  { page: 'settings', path: 'options.html' },
 ] as const
 
 type AppPage = typeof ROUTES[number]['page']
@@ -13,7 +13,7 @@ export function appNavigation(active: AppPage | null, lang: string, icons = fals
   const nav = document.createElement('nav')
   nav.className = icons ? 'fox-nav fox-nav-icons' : 'fox-nav'
   nav.setAttribute('aria-label', 'Foxtranslate')
-  for (const { page, path, icon } of ROUTES) {
+  for (const { page, path } of ROUTES) {
     const link = document.createElement('a')
     const label = uiCopy(page, lang)
     link.href = chrome.runtime.getURL(path)
@@ -21,7 +21,7 @@ export function appNavigation(active: AppPage | null, lang: string, icons = fals
     if (icons) {
       link.title = label
       link.setAttribute('aria-label', label)
-      link.append(outlineIcon(icon))
+      link.append(clayIcon(page))
     } else {
       link.textContent = label
     }

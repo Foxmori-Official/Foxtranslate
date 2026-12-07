@@ -125,6 +125,14 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
   }
 
+  async function assertOriginalIcon(icon) {
+    const source = await icon.locator('img').evaluate(async image => {
+      await image.decode()
+      return { url: image.currentSrc, size: image.naturalWidth }
+    })
+    assert.deepEqual(source, { url: origin + '/icons/ui-clay.webp', size: 512 })
+  }
+
   await config({ uiLang: 'zh-CN' })
   const guide = await browser.newPage()
   await guide.setViewportSize({ width: 1100, height: 760 })
@@ -223,6 +231,7 @@ try {
     return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight &&
       body.scrollHeight > body.clientHeight
   })
+  await assertOriginalIcon(bubble.locator('.tv-sel-title .tv-clay-icon'))
   await capture(content, 'foxtranslate-selection-controls')
   await content.setViewportSize(readingViewport)
   await chooseTrustedOption(selectionTarget, 'fr')
@@ -243,8 +252,10 @@ try {
   await popup.locator('.controls').waitFor()
   await noHorizontalOverflow(popup)
   assert.equal(await popup.locator('body').evaluate(el => el.getBoundingClientRect().width), 360)
-  assert.equal(await popup.locator('.popup-footer .fox-nav a').count(), 3)
-  assert.equal(await popup.locator('.popup-header .fox-nav a').count(), 0)
+  assert.equal(await popup.locator('.popup-footer .fox-nav a').count(), 2)
+  const popupSettings = popup.locator('.popup-header').getByRole('link', { name: 'Settings', exact: true })
+  assert.equal(await popupSettings.getAttribute('href'), origin + '/options.html')
+  await assertOriginalIcon(popupSettings.locator('.tv-clay-icon'))
   const version = await worker.evaluate(() => chrome.runtime.getManifest().version)
   assert.equal(await popup.getByText('v' + version, { exact: true }).count(), 0)
   const about = await browser.newPage()
@@ -287,9 +298,10 @@ try {
   await updateStatus.getByText('Could not check for updates.', { exact: false }).waitFor()
   assert.equal(await about.getByRole('link', { name: 'GitHub Releases' }).getAttribute('href'), releasesUrl)
   await about.close()
-  for (const label of ['Documents', 'Vocabulary', 'Settings']) {
+  for (const label of ['Documents', 'Vocabulary']) {
     assert.equal(await popup.getByText(label, { exact: true }).isVisible(), true)
   }
+  assert.equal(await popupSettings.isVisible(), true)
   assert.equal(await popup.locator('a[href$="onboarding.html"]').count(), 0)
   assert.equal(await popup.getByRole('switch').count(), 3)
   assert.equal(await popup.locator('html').getAttribute('lang'), 'en')
@@ -310,9 +322,10 @@ try {
   await config({ uiLang: 'zh-CN', style: { styleId: 'soft-gray' } })
   await popup.reload()
   await popup.locator('.controls').waitFor()
-  for (const label of ['文档翻译', '生词复习', '设置']) {
+  for (const label of ['文档翻译', '生词复习']) {
     assert.equal(await popup.getByText(label, { exact: true }).isVisible(), true)
   }
+  assert.equal(await popup.locator('.popup-header').getByRole('link', { name: '设置', exact: true }).isVisible(), true)
   const hoverSwitch = popup.getByRole('switch', { name: '悬停翻译', exact: true })
   await hoverSwitch.click()
   await popup.locator('.quick-switch[aria-checked="false"]').filter({ hasText: '悬停翻译' }).waitFor()
@@ -479,6 +492,7 @@ try {
   const provider = await accountOpened
   await provider.waitForURL(origin + '/options.html#engine')
   const engineNav = provider.locator('[data-tab="engine"]')
+  await assertOriginalIcon(engineNav.locator('.tv-clay-icon'))
   const loginButton = provider.getByRole('button', { name: '登录 Foxmori', exact: true })
   await loginButton.waitFor()
   assert.equal(await engineNav.getAttribute('aria-current'), 'page')
@@ -590,6 +604,10 @@ try {
   const keyField = provider.getByLabel('API Key', { exact: true })
   const modelField = provider.getByRole('textbox', { name: '模型', exact: true })
   await capture(provider, 'foxtranslate-foxmori')
+  await provider.emulateMedia({ colorScheme: 'dark' })
+  assert.equal(await provider.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(32, 36, 33)')
+  await capture(provider, 'foxtranslate-foxmori-dark')
+  await provider.emulateMedia({ colorScheme: 'light' })
   assert.equal(await keyField.getAttribute('type'), 'password')
   assert.ok((await keyField.boundingBox()).y < (await modelField.boundingBox()).y)
   assert.ok((await keyField.boundingBox()).width > (await modelField.boundingBox()).width)

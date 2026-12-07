@@ -67,7 +67,7 @@ const EN: Record<string, string> = {
   'sel.title': 'Translation',
   'sel.defaultEngine': 'Default · {engine}',
   'sel.ai': 'AI Insights',
-  'sel.save': '☆ Save',
+  'sel.save': 'Save',
   'sel.speak': 'Read aloud',
   'sel.stop': 'Stop',
   'sel.copy': 'Copy',

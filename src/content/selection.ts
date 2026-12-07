@@ -7,6 +7,7 @@ import type { AiAssistAction, AiChatMessage, BgRequest, BgResponse, TranslateRes
 import { COMMON_LANG_CODES, LANGS, langName, langNative } from '../core/langs'
 import { BUILTIN_ENGINES } from '../shared/engines'
 import { outlineIcon } from '../shared/ui/icon'
+import { clayIcon } from '../shared/ui/clayIcon'
 import { TtsPlayer } from './tts'
 
 let popup: HTMLElement | null = null
@@ -19,13 +20,12 @@ let menuAnchor: { rect: DOMRect; scrollX: number; scrollY: number; url: string }
 const ttsPlayer = new TtsPlayer()
 const SPEAK = 'M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12'
 const STOP = 'M7 7h10v10H7z'
-const COPY = 'M8 8h12v12H8zM16 4H4v12'
 const CLOSE = 'M6 6l12 12M18 6 6 18'
 
-function setActionIcon(button: HTMLButtonElement, label: string, path: string): void {
+function setActionIcon(button: HTMLButtonElement, label: string, artwork: string | HTMLElement): void {
   button.title = label
   button.setAttribute('aria-label', label)
-  button.replaceChildren(outlineIcon(path))
+  button.replaceChildren(typeof artwork === 'string' ? outlineIcon(artwork) : artwork)
 }
 
 export function setSelectionConfig(config: PageConfig) {
@@ -187,6 +187,7 @@ function buildPopup(text: string, rect: DOMRect, pageContext = contextAroundSele
   const header = document.createElement('div')
   header.className = 'tv-sel-head'
   const target = buildTargetPicker(config.general.targetLang)
+  title.prepend(clayIcon('engine'))
   header.append(title, target)
 
   const body = document.createElement('div')
@@ -216,11 +217,11 @@ function buildPopup(text: string, rect: DOMRect, pageContext = contextAroundSele
   card.append(header, body, actions)
   card.addEventListener('click', event => event.stopPropagation())
 
-  const addBtn = (container: HTMLElement, label: string, onClick: () => void, style: 'primary' | 'secondary' | 'icon', path = '') => {
+  const addBtn = (container: HTMLElement, label: string, onClick: () => void, style: 'primary' | 'secondary' | 'icon', artwork: string | HTMLElement = '') => {
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'tv-sel-btn tv-sel-' + style
-    if (style === 'icon') setActionIcon(b, label, path)
+    if (style === 'icon') setActionIcon(b, label, artwork)
     else b.textContent = label
     b.addEventListener('click', (e) => {
       e.stopPropagation()
@@ -277,7 +278,7 @@ function buildPopup(text: string, rect: DOMRect, pageContext = contextAroundSele
     followInput.type = 'text'
     followInput.placeholder = ct('sel.aiFollowPh', '追问：用法 / 近义词 / 更多例句…')
     followInput.style.cssText =
-      'flex:1;min-width:0;font:12px var(--tv-font);padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;'
+      'flex:1;min-width:0;font:12px var(--tv-font);padding:4px 6px;border:1px solid var(--tv-border-strong);border-radius:6px;background:var(--tv-card);color:var(--tv-text);'
     const sendBtn = document.createElement('button')
     sendBtn.className = 'tv-sel-btn tv-sel-primary'
     sendBtn.textContent = ct('sel.aiSend', '发送')
@@ -294,8 +295,8 @@ function buildPopup(text: string, rect: DOMRect, pageContext = contextAroundSele
       b.style.cssText =
         'white-space:pre-wrap;word-break:break-word;font-size:12px;padding:6px 8px;border-radius:8px;max-width:92%;' +
         (role === 'user'
-          ? 'align-self:flex-end;background:#2563eb;color:#fff;'
-          : 'align-self:flex-start;background:#e2e8f0;color:#1e293b;')
+          ? 'align-self:flex-end;background:var(--tv-primary-strong);color:var(--tv-on-primary);'
+          : 'align-self:flex-start;background:var(--tv-primary-softer);color:var(--tv-text);')
       b.textContent = content
       chatList.appendChild(b)
       b.scrollIntoView({ block: 'nearest' })
@@ -373,7 +374,7 @@ function buildPopup(text: string, rect: DOMRect, pageContext = contextAroundSele
     if (aiBox.style.display === 'block') buildAiPanel()
   }, 'secondary')
   if (config.learning.enabled) {
-    addBtn(actions, ct('sel.save', '☆ 收藏'), async () => {
+    const saveBtn = addBtn(actions, ct('sel.save', '收藏'), async () => {
       try {
         await bg({
           kind: 'saveWord',
@@ -387,6 +388,7 @@ function buildPopup(text: string, rect: DOMRect, pageContext = contextAroundSele
         toast(ct('sel.saveFailed', '收藏失败：') + (e as Error).message)
       }
     }, 'primary')
+    saveBtn.prepend(clayIcon('bookmark'))
   }
   // 朗读：播放中按钮变「停止」，再点停止；自然播完自动还原
   const speaking = ttsPlayer.isPlaying()
@@ -401,7 +403,7 @@ function buildPopup(text: string, rect: DOMRect, pageContext = contextAroundSele
     } catch {
       toast(ct('sel.copyFailed', '复制失败'))
     }
-  }, 'icon', COPY)
+  }, 'icon', clayIcon('copy'))
   addBtn(header, ct('sel.close', '关闭'), removePopup, 'icon', CLOSE)
 
   void translateSelection()

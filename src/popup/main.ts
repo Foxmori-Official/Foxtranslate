@@ -1,4 +1,5 @@
 import { appNavigation } from '../shared/appShell'
+import { clayIcon } from '../shared/ui/clayIcon'
 import { featureCopy } from '../shared/featureCopy'
 import { uiCopy } from '../shared/interface'
 import { bindListbox } from '../shared/listbox'
@@ -182,6 +183,7 @@ let pageStatus: PageStatus = 'loading'
 let statusDot: HTMLSpanElement
 let statusText: HTMLParagraphElement
 let mainBtn: HTMLButtonElement
+let mainBtnLabel: HTMLSpanElement
 let reviewLink: HTMLAnchorElement | null
 let dueBadge: HTMLSpanElement
 
@@ -199,9 +201,18 @@ function buildHeader(root: HTMLElement): void {
   const logo = el('img')
   logo.src = chrome.runtime.getURL('icons/icon48.png')
   logo.alt = ''
-  logo.width = logo.height = 26
+  logo.width = logo.height = 28
   brand.append(logo, el('span', '', 'Foxtranslate'))
-  header.append(brand)
+  const settings = el('a', 'popup-settings-link')
+  settings.dataset.destination = 'settings'
+  const settingsLabel = uiCopy('settings', config.uiLang)
+  settings.href = chrome.runtime.getURL('options.html')
+  settings.target = '_blank'
+  settings.rel = 'noopener noreferrer'
+  settings.setAttribute('aria-label', settingsLabel)
+  settings.title = settingsLabel
+  settings.append(clayIcon('settings'))
+  header.append(brand, settings)
   root.append(header)
 }
 
@@ -217,6 +228,8 @@ function buildStatus(root: HTMLElement): void {
   statusRow.append(statusDot, statusText)
   mainBtn = el('button', 'main-btn')
   mainBtn.type = 'button'
+  mainBtnLabel = el('span')
+  mainBtn.append(clayIcon('engine'), mainBtnLabel)
   mainBtn.addEventListener('click', () => {
     void handleToggle()
   })
@@ -227,7 +240,7 @@ function buildStatus(root: HTMLElement): void {
 async function handleToggle(): Promise<void> {
   if (pageStatus === 'loading' || pageStatus === 'unavailable') return
   mainBtn.disabled = true
-  mainBtn.textContent = uiCopy('translating', config.uiLang)
+  mainBtnLabel.textContent = uiCopy('translating', config.uiLang)
   try {
     await sendBg<null>({ kind: 'command', cmd: 'togglePage' })
   } catch (e) {
@@ -259,11 +272,11 @@ function renderStatus(): void {
   const ui = resolveUiLang(config.uiLang)
   if (pageStatus === 'loading') {
     statusText.textContent = t('popup.statusLoading', ui, '正在检测页面状态…')
-    mainBtn.textContent = t('popup.translatePage', ui, '翻译此页')
+    mainBtnLabel.textContent = t('popup.translatePage', ui, '翻译此页')
     mainBtn.disabled = true
   } else if (pageStatus === 'unavailable') {
     statusText.textContent = uiCopy('unavailable', config.uiLang)
-    mainBtn.textContent = t('popup.translatePage', ui, '翻译此页')
+    mainBtnLabel.textContent = t('popup.translatePage', ui, '翻译此页')
     mainBtn.disabled = true
   } else if (pageStatus.active) {
     statusText.textContent =
@@ -273,11 +286,11 @@ function renderStatus(): void {
             m: pageStatus.failedCount,
           })
         : fmt(t('popup.statusTranslated', ui, '已翻译 {n} 段'), { n: pageStatus.translatedCount })
-    mainBtn.textContent = t('popup.restorePage', ui, '恢复原文')
+    mainBtnLabel.textContent = t('popup.restorePage', ui, '恢复原文')
     mainBtn.disabled = false
   } else {
     statusText.textContent = t('popup.statusIdle', ui, '当前页面未翻译')
-    mainBtn.textContent = t('popup.translatePage', ui, '翻译此页')
+    mainBtnLabel.textContent = t('popup.translatePage', ui, '翻译此页')
     mainBtn.disabled = false
   }
 }
@@ -690,6 +703,7 @@ function buildControls(root: HTMLElement): void {
 function buildFooter(root: HTMLElement): void {
   const footer = el('footer', 'popup-footer')
   const nav = appNavigation(null, config.uiLang, true)
+  nav.querySelector('[data-destination="settings"]')?.remove()
   nav.classList.add('popup-navigation')
   for (const link of nav.querySelectorAll<HTMLAnchorElement>('a')) {
     link.append(el('span', 'popup-nav-label', link.getAttribute('aria-label') ?? ''))

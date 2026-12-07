@@ -24,6 +24,7 @@ it('keeps the latest translation when a previous request finishes later', async 
   const pending = new Map<string, (response: BgResponse<TranslateResult>) => void>()
   vi.stubGlobal('chrome', {
     runtime: {
+      getURL: (path: string) => 'chrome-extension://test/' + path,
       sendMessage: (request: BgRequest) => new Promise<BgResponse<TranslateResult>>(resolve => {
         if (request.kind !== 'translate') throw new Error('Unexpected request')
         pending.set(request.targetLang, resolve)

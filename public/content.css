@@ -176,9 +176,8 @@ tv-translation.tv-tr-replace {
   max-height: calc(100vh - 16px);
   background: var(--tv-card);
   color: var(--tv-text);
-  border: 1px solid rgba(41, 61, 51, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 10px 32px rgba(41, 61, 51, 0.14); /* = --tv-shadow-lg */
+  border-radius: var(--tv-radius-lg);
+  box-shadow: var(--tv-shadow-lg);
   font: 13px/1.65 var(--tv-font);
   overflow: hidden;
   animation: tv-pop 0.12s ease;
@@ -195,13 +194,13 @@ tv-translation.tv-tr-replace {
   padding: 8px 12px;
 }
 .tv-sel-head { border-bottom: 1px solid var(--tv-border); }
-.tv-sel-title { margin-inline-end: auto; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.tv-sel-title { display: flex; align-items: center; gap: 5px; margin-inline-end: auto; font: 700 14px var(--tv-heading-font); overflow-wrap: anywhere; }
 .tv-sel-select {
   min-width: 0;
   min-height: 28px;
   box-sizing: border-box;
   appearance: auto;
-  color-scheme: light;
+  color-scheme: inherit;
   border: 1px solid var(--tv-border-strong);
   border-radius: var(--tv-radius-md);
   background: var(--tv-card);
@@ -229,9 +228,13 @@ tv-translation.tv-tr-replace {
 .tv-sel-head > .tv-sel-icon,
 .tv-sel-utilities > .tv-sel-icon { width: 27px; height: 27px; padding: 4px; }
 .tv-sel-icon > svg { width: 16px; height: 16px; pointer-events: none; }
+.tv-sel-btn .tv-clay-icon { --tv-clay-size: 18px; }
 .tv-sel-translation {
-  margin-top: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--tv-border);
   color: var(--tv-text);
+  font-size: 15px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -243,6 +246,7 @@ tv-translation.tv-tr-replace {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   /* 长文案语言（de/fr/pt）不再被固定高度裁切：高度随内容、文案不换行，放不下时整排按钮换行 */
   min-height: 26px;
   height: auto;
@@ -251,13 +255,13 @@ tv-translation.tv-tr-replace {
   font: 12px var(--tv-font);
   white-space: nowrap;
   flex-shrink: 0;
-  border-radius: 6px;
+  border-radius: var(--tv-radius-pill);
   border: 1px solid transparent;
   background: transparent;
   color: var(--tv-text-sub);
   cursor: pointer;
 }
-.tv-sel-btn:hover { background: rgba(41, 61, 51, 0.06); color: var(--tv-text); }
+.tv-sel-btn:hover { background: var(--tv-primary-softer); color: var(--tv-text); }
 .tv-sel-btn:focus-visible,
 .tv-sel-select:focus-visible {
   outline: none;
@@ -275,7 +279,7 @@ tv-translation.tv-tr-replace {
 .tv-sel-btn.tv-sel-primary {
   background: var(--tv-primary-strong);
   border-color: var(--tv-primary-strong);
-  color: #fff;
+  color: var(--tv-on-primary);
 }
 .tv-sel-btn.tv-sel-primary:hover {
   opacity: 0.88;
