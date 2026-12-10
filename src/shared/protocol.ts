@@ -29,7 +29,7 @@ export type BgRequest =
   | { kind: 'foxmoriCreateKey'; groupId: number; accountId: number }
   | { kind: 'fetchModels'; provider: string }
   | { kind: 'setBadge'; active: boolean }
-  | { kind: 'command'; cmd: 'togglePage' | 'openOptions' | 'openVideoOptions' | 'openReview' | 'openFiles' }
+  | { kind: 'command'; cmd: 'togglePage' | 'openOptions' | 'openVideoOptions' }
 
 export type AiAssistAction = 'meaning' | 'grammar' | 'usage' | 'practice'
 

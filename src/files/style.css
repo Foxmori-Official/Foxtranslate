@@ -574,3 +574,8 @@ button {
   .radio-group { flex-wrap: wrap; }
   .control { max-width: 100%; min-width: 0; }
 }
+
+#app.workspace-tool { min-height: 0; }
+.workspace-tool .layout.fox-main { padding: 14px 16px 16px; }
+.workspace-tool .file-page-title { margin-bottom: 12px; font-size: var(--tv-fs-page-title); }
+.workspace-tool .dropzone { padding-block: 16px; }

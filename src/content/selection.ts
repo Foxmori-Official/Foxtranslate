@@ -187,7 +187,7 @@ function buildPopup(text: string, rect: DOMRect, pageContext = contextAroundSele
   const header = document.createElement('div')
   header.className = 'tv-sel-head'
   const target = buildTargetPicker(config.general.targetLang)
-  title.prepend(clayIcon('engine'))
+  title.prepend(clayIcon('text'))
   header.append(title, target)
 
   const body = document.createElement('div')

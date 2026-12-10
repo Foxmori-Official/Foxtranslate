@@ -6,6 +6,7 @@ const COPY = {
   files: ['文档翻译', 'Documents'],
   review: ['生词复习', 'Vocabulary'],
   settings: ['设置', 'Settings'],
+  toolLoadFailed: ['工具加载失败，请重新打开扩展。', 'Could not load this tool. Reopen the extension.'],
   about: ['关于与更新', 'About and updates'],
   installedVersion: ['当前版本 {version}', 'Installed version {version}'],
   checkUpdates: ['检查更新', 'Check for updates'],

@@ -505,3 +505,8 @@ button {
     font-size: var(--tv-fs-sub);
   }
 }
+
+#app.workspace-tool { min-height: 0; }
+.workspace-tool .stage { padding-block: 16px; }
+.workspace-tool .card-inner { min-height: 256px; }
+.workspace-tool .card-face { padding: 16px; }

@@ -4,7 +4,9 @@ import { createReadingPreview } from '../shared/readingPreview'
 import type { SubtitlePatch, SubtitlePreferences } from '../shared/config'
 import { featureCopy } from '../shared/featureCopy'
 import { uiCopy } from '../shared/interface'
-import { appNavigation } from '../shared/appShell'
+import { appNavigation, type WorkspaceTool } from '../shared/appShell'
+import { watchUiLang } from '../shared/i18n-pages'
+import { createWorkspaceTools } from '../shared/workspaceTools'
 import { clayIcon, type ClayIcon } from '../shared/ui/clayIcon'
 import { checkLatestRelease, RELEASES_URL } from '../shared/releases'
 /**
@@ -59,6 +61,8 @@ let activeTab: TabId = 'general'
 let contentEl: HTMLElement
 let toastEl: HTMLElement
 let workspaceNav: HTMLElement
+let activeTool: WorkspaceTool | null = null
+let openTool: ReturnType<typeof createWorkspaceTools>
 let toastTimer: number | undefined
 
 // ===== DOM 小工具 =====
@@ -414,7 +418,7 @@ type TabId = (typeof TABS)[number]['id']
 
 const tabIcons: Partial<Record<TabId, ClayIcon>> = {
   general: 'general', engine: 'engine', style: 'style',
-  interaction: 'interaction', video: 'video', hotkeys: 'hotkeys',
+  interaction: 'interaction', video: 'video', hotkeys: 'hotkeys', experts: 'experts',
 }
 
 /** 导航/页标题文案：随界面语言切换（auto 先解析为浏览器界面语言；zh-CN 时即 TABS 内的中文原文） */
@@ -442,7 +446,7 @@ const FEATURE_TAB_DESCS: Partial<Record<TabId, Parameters<typeof featureCopy>[0]
 }
 
 function buildWorkspaceNavigation(): HTMLElement {
-  const nav = appNavigation('settings', config.uiLang, true)
+  const nav = appNavigation(activeTool ?? 'settings', config.uiLang, true, showTool)
   nav.querySelector('[data-destination="settings"]')?.remove()
   nav.classList.add('settings-workspace-nav')
   nav.dataset.language = config.uiLang
@@ -496,11 +500,11 @@ function buildShell(root: HTMLElement): void {
   siteLink.href = 'https://foxmori.com'
   siteLink.target = '_blank'
   siteLink.rel = 'noopener noreferrer'
-  const guideLink = el('a', 'side-footer-link', t('nav.guide', config.uiLang, '重新打开引导页'))
+  const guideLink = el('a', 'side-footer-link guide-link', t('nav.guide', config.uiLang, '重新打开引导页'))
   guideLink.href = chrome.runtime.getURL('onboarding.html')
   guideLink.target = '_blank'
   guideLink.rel = 'noopener noreferrer'
-  const privacyLink = el('a', 'side-footer-link', t('nav.privacy', config.uiLang, '隐私政策'))
+  const privacyLink = el('a', 'side-footer-link privacy-link', t('nav.privacy', config.uiLang, '隐私政策'))
   privacyLink.href = chrome.runtime.getURL('privacy.html')
   privacyLink.target = '_blank'
   privacyLink.rel = 'noopener noreferrer'
@@ -517,7 +521,13 @@ function buildShell(root: HTMLElement): void {
 
   const main = el('main', 'main')
   contentEl = el('div', 'content')
-  main.append(contentEl)
+  const tools = el('div', 'settings-tools')
+  tools.hidden = true
+  openTool = createWorkspaceTools(tools, () => {
+    wordsLoaded = false
+    switchTab('words', true)
+  })
+  main.append(contentEl, tools)
 
   layout.append(sidebar, main)
   toastEl = el('div', 'toast')
@@ -525,7 +535,24 @@ function buildShell(root: HTMLElement): void {
   root.append(layout, toastEl)
 }
 
+function showTool(tool: WorkspaceTool | null): void {
+  activeTool = tool
+  contentEl.hidden = !!tool
+  for (const link of workspaceNav.querySelectorAll<HTMLElement>('[data-destination]')) {
+    if (link.dataset.destination === tool) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  if (tool) {
+    for (const button of document.querySelectorAll<HTMLElement>('button[data-tab][aria-current]')) {
+      button.classList.remove('active')
+      button.removeAttribute('aria-current')
+    }
+  }
+  void openTool(tool)
+}
+
 function switchTab(id: TabId, focusHeading = false): void {
+  showTool(null)
   activeTab = id
   history.replaceState(null, '', '#' + id)
   document.querySelectorAll<HTMLButtonElement>('button[data-tab]').forEach((b) => {
@@ -543,7 +570,15 @@ function switchTab(id: TabId, focusHeading = false): void {
 
 function renderContent(): void {
   if (!contentEl) return
-  document.documentElement.lang = resolveUiLang(config.uiLang)
+  const lang = resolveUiLang(config.uiLang)
+  document.documentElement.lang = lang
+  document.title = `Foxtranslate · ${uiCopy('settings', lang)}`
+  const brandLabel = document.querySelector('.brand-sub')
+  const guide = document.querySelector('.guide-link')
+  const privacy = document.querySelector('.privacy-link')
+  if (brandLabel) brandLabel.textContent = uiCopy('settings', lang)
+  if (guide) guide.textContent = t('nav.guide', lang, '重新打开引导页')
+  if (privacy) privacy.textContent = uiCopy('privacy', lang)
   if (workspaceNav.dataset.language !== config.uiLang) {
     const navigation = buildWorkspaceNavigation()
     workspaceNav.replaceWith(navigation)
@@ -1601,6 +1636,11 @@ function renderWords(root: HTMLElement): void {
   const toolbar = el('div', 'toolbar')
   const review = el('a', 'btn settings-review', featureCopy('startReview', config.uiLang))
   review.href = chrome.runtime.getURL('review.html')
+  review.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    showTool('review')
+  })
   const exportBtn = el('button', 'btn btn-secondary', ot('opt.s87', '导出 JSON'))
   exportBtn.type = 'button'
   exportBtn.disabled = words.length === 0
@@ -1916,11 +1956,8 @@ function renderInteraction(root: HTMLElement): void {
 async function init(): Promise<void> {
   const app = document.getElementById('app')
   if (!app) return
-  // 支持 URL 参数 ?uiLang=xx 覆盖界面语言（商店截图 / 测试用）
-  const urlLang = new URLSearchParams(location.search).get('uiLang')
   try {
     config = await sendBg<Config>({ kind: 'getConfig' })
-    if (urlLang && UI_LANGS.some((l) => l.code === urlLang)) config.uiLang = urlLang as Config['uiLang']
   } catch (e) {
     app.textContent = fmt(ot('opt.s138', '加载配置失败：{p1}'), { p1: errMsg(e) })
     return
@@ -1933,6 +1970,11 @@ async function init(): Promise<void> {
   } else {
     switchTab(TABS.some(tab => tab.id === requested) ? requested as TabId : 'general')
   }
+  watchUiLang((lang, preference) => {
+    if (lang === document.documentElement.lang && preference === config.uiLang) return
+    config = { ...config, uiLang: preference }
+    renderContent()
+  })
 }
 
 // 仅在浏览器环境启动（node 测试导入时不执行，避免触碰 document/chrome）

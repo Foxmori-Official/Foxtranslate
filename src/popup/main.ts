@@ -1,7 +1,9 @@
-import { appNavigation } from '../shared/appShell'
+import { appNavigation, type WorkspaceTool } from '../shared/appShell'
 import { clayIcon } from '../shared/ui/clayIcon'
 import { featureCopy } from '../shared/featureCopy'
 import { uiCopy } from '../shared/interface'
+import { watchUiLang } from '../shared/i18n-pages'
+import { createWorkspaceTools } from '../shared/workspaceTools'
 import { bindListbox } from '../shared/listbox'
 /**
  * Foxtranslate popup — 弹窗页逻辑（原生 TS，无框架，中文 UI）。
@@ -194,7 +196,7 @@ async function patchConfig(patch: Partial<Config>): Promise<void> {
 
 // ===== 头部 =====
 
-function buildHeader(root: HTMLElement): void {
+function buildHeader(): HTMLElement {
   const header = el('header', 'popup-header')
   const brand = el('div', 'popup-brand')
   const logo = el('img')
@@ -212,7 +214,7 @@ function buildHeader(root: HTMLElement): void {
   settings.title = settingsLabel
   settings.append(clayIcon('settings'))
   header.append(brand, settings)
-  root.append(header)
+  return header
 }
 
 // ===== 状态区 =====
@@ -228,7 +230,7 @@ function buildStatus(root: HTMLElement): void {
   mainBtn = el('button', 'main-btn')
   mainBtn.type = 'button'
   mainBtnLabel = el('span')
-  mainBtn.append(clayIcon('engine'), mainBtnLabel)
+  mainBtn.append(clayIcon('text'), mainBtnLabel)
   mainBtn.addEventListener('click', () => {
     void handleToggle()
   })
@@ -699,9 +701,9 @@ function buildControls(root: HTMLElement): void {
 
 // ===== 底部导航 =====
 
-function buildFooter(root: HTMLElement): void {
+function buildFooter(active: WorkspaceTool | null, selectTool: (tool: WorkspaceTool | null) => void): HTMLElement {
   const footer = el('footer', 'popup-footer')
-  const nav = appNavigation(null, config.uiLang, true)
+  const nav = appNavigation(active, config.uiLang, true, selectTool)
   nav.querySelector('[data-destination="settings"]')?.remove()
   nav.classList.add('popup-navigation')
   for (const link of nav.querySelectorAll<HTMLAnchorElement>('a')) {
@@ -712,14 +714,18 @@ function buildFooter(root: HTMLElement): void {
   dueBadge.hidden = true
   dueBadge.setAttribute('aria-hidden', 'true')
   reviewLink?.append(dueBadge)
-  footer.append(nav)
-  root.append(footer)
+  const back = el('button', 'popup-back', featureCopy('back', config.uiLang))
+  back.type = 'button'
+  back.hidden = !active
+  back.addEventListener('click', () => selectTool(null))
+  footer.append(back, nav)
+  return footer
 }
 
 async function refreshStats(): Promise<void> {
   try {
     const s = await sendBg<StatsResult>({ kind: 'getStats' })
-    const stats = fmt(t('popup.stats', config.uiLang, '生词 {w} · 到期 {d}'), {
+    const stats = fmt(t('popup.stats', resolveUiLang(config.uiLang), '生词 {w} · 到期 {d}'), {
       w: s.totalWords,
       d: s.dueCount,
     })
@@ -748,8 +754,63 @@ export async function init(): Promise<void> {
   }
 
   document.documentElement.lang = resolveUiLang(config.uiLang)
-  app.replaceChildren()
-  buildHeader(app)
+  document.documentElement.classList.remove('popup-tool-open')
+  let active: WorkspaceTool | null = null
+  const tools = el('div', 'popup-tools')
+  tools.hidden = true
+  const open = createWorkspaceTools(tools, () => {
+    void chrome.tabs.create({ url: chrome.runtime.getURL('options.html#words') })
+  })
+
+  let header = buildHeader()
+  let main = buildHome()
+  let footer = buildFooter(active, selectTool)
+  app.replaceChildren(header, main, tools, footer)
+
+  function selectTool(tool: WorkspaceTool | null): void {
+    active = tool
+    main.hidden = !!tool
+    document.documentElement.classList.toggle('popup-tool-open', !!tool)
+    footer.querySelector<HTMLButtonElement>('.popup-back')!.hidden = !tool
+    for (const link of footer.querySelectorAll<HTMLElement>('[data-destination]')) {
+      if (link.dataset.destination === tool) link.setAttribute('aria-current', 'page')
+      else link.removeAttribute('aria-current')
+    }
+    void open(tool)
+    if (!tool) {
+      main.querySelector<HTMLElement>('.main-btn')?.focus()
+      void refreshPageState()
+    }
+    void refreshStats()
+  }
+
+  function refreshHome(): void {
+    updateExpertVisibility()
+    renderStatus()
+    if (!active) void refreshPageState()
+    void refreshStats()
+  }
+
+  refreshHome()
+  watchUiLang((lang, preference) => {
+    if (lang === document.documentElement.lang && preference === config.uiLang) return
+    config = { ...config, uiLang: preference }
+    document.documentElement.lang = lang
+    const nextHeader = buildHeader()
+    const nextMain = buildHome()
+    const nextFooter = buildFooter(active, selectTool)
+    nextMain.hidden = !!active
+    header.replaceWith(nextHeader)
+    main.replaceWith(nextMain)
+    footer.replaceWith(nextFooter)
+    header = nextHeader
+    main = nextMain
+    footer = nextFooter
+    refreshHome()
+  })
+}
+
+function buildHome(): HTMLElement {
   const main = el('main', 'popup-main')
   const heading = el('div', 'popup-heading')
   const account = el('a', 'popup-account-link', featureCopy('account', config.uiLang))
@@ -760,13 +821,7 @@ export async function init(): Promise<void> {
   main.append(heading)
   buildStatus(main)
   buildControls(main)
-  app.append(main)
-  buildFooter(app)
-  updateExpertVisibility()
-
-  renderStatus()
-  void refreshPageState()
-  void refreshStats()
+  return main
 }
 
 // 测试环境（node，无 DOM）下仅做纯函数导入，不启动 UI

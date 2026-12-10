@@ -115,3 +115,12 @@ textarea::placeholder { color: var(--tv-text-faint); }
   .translation-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 16px; }
   .translation-controls .primary { grid-column: 1 / -1; }
 }
+
+.workspace-tool > .fox-main { padding: 14px 16px 16px; }
+.workspace-tool h1 { margin-bottom: 12px; font-size: var(--tv-fs-page-title); }
+.workspace-tool textarea { min-height: 118px; }
+@media (min-width: 481px) {
+  .workspace-tool .translation-editors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-tool textarea { min-height: 164px; }
+  .workspace-tool .editor.result { border-top: 0; border-inline-start: 1px solid var(--tv-border); }
+}

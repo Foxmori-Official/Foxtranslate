@@ -1,5 +1,5 @@
 // 文档、复习和引导页的英文文案。中文使用页面中的原文。
-import { registerDict, resolveUiLang, type ResolvedLang } from './i18n'
+import { normalizeUiLang, registerDict, resolveUiLang, type ResolvedLang, type UiLangCode } from './i18n'
 
 const EN: Record<string, string> = {
   // review
@@ -120,7 +120,7 @@ registerDict('en', EN)
  * 监听设置变更：tv:config_v1 中 uiLang 变化时回调（已解析 auto）。
  * 无 chrome.storage 的环境（单测桩未覆盖时）静默跳过，不影响页面其余逻辑。
  */
-export function watchUiLang(cb: (lang: ResolvedLang) => void): void {
+export function watchUiLang(cb: (lang: ResolvedLang, preference: UiLangCode) => void): void {
   try {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local' || !changes['tv:config_v1']) return
@@ -131,7 +131,8 @@ export function watchUiLang(cb: (lang: ResolvedLang) => void): void {
         typeof (raw as { uiLang?: unknown }).uiLang === 'string'
           ? (raw as { uiLang: string }).uiLang
           : 'auto'
-      cb(resolveUiLang(uiLang))
+      const preference = normalizeUiLang(uiLang)
+      cb(resolveUiLang(preference), preference)
     })
   } catch {
     // 测试环境无 chrome.storage 桩：不监听

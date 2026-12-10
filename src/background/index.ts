@@ -190,10 +190,7 @@ async function handle(msg: BgRequest, sender?: chrome.runtime.MessageSender, sig
         await chrome.tabs.create({ url: chrome.runtime.getURL('options.html#video') })
         return null
       }
-      const page = msg.cmd === 'openFiles' ? 'files.html' : 'review.html'
-      const url = chrome.runtime.getURL(page)
-      await chrome.tabs.create({ url })
-      return null
+      throw new Error('未知命令')
     }
     default:
       throw new Error(`未知消息类型`)

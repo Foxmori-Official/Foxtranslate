@@ -9,8 +9,14 @@ const ROUTES = [
 ] as const
 
 type AppPage = typeof ROUTES[number]['page']
+export type WorkspaceTool = Exclude<AppPage, 'settings'>
 
-export function appNavigation(active: AppPage | null, lang: string, icons = false): HTMLElement {
+export function appNavigation(
+  active: AppPage | null,
+  lang: string,
+  icons = false,
+  openTool?: (tool: WorkspaceTool) => void,
+): HTMLElement {
   const nav = document.createElement('nav')
   nav.className = icons ? 'fox-nav fox-nav-icons' : 'fox-nav'
   nav.setAttribute('aria-label', 'Foxtranslate')
@@ -22,12 +28,18 @@ export function appNavigation(active: AppPage | null, lang: string, icons = fals
     if (icons) {
       link.title = label
       link.setAttribute('aria-label', label)
-      link.append(clayIcon(page === 'text' ? 'engine' : page))
+      link.append(clayIcon(page))
     } else {
       link.textContent = label
     }
     if (page === active) link.setAttribute('aria-current', 'page')
-    else link.target = '_blank'
+    if (openTool && page !== 'settings') {
+      link.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        openTool(page)
+      })
+    }
     link.rel = 'noopener noreferrer'
     nav.append(link)
   }

@@ -1,8 +1,8 @@
 // Cell order in the locally bundled 4 × 4 Foxtranslate artwork.
 const cells = {
-  general: 0, engine: 1, style: 2, interaction: 3,
+  general: 0, text: 1, style: 2, interaction: 3,
   video: 4, hotkeys: 5, files: 6, review: 7,
-  settings: 9, reading: 11, copy: 13, bookmark: 14, privacy: 15,
+  experts: 8, settings: 9, reading: 11, engine: 12, copy: 13, bookmark: 14, privacy: 15,
 } as const
 
 export type ClayIcon = keyof typeof cells

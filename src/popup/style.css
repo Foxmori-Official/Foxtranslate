@@ -121,3 +121,34 @@ button, select { font: inherit; }
 .site-policy { grid-column: 2; grid-row: 1 / span 2; width: 100%; }
 .site-hint { grid-column: 1 / -1; font-size: 12px; color: var(--tv-text-sub); margin: 2px 0 0; }
 .popup-footer { padding: 5px 16px 6px; border-top: 1px solid var(--tv-border); background: var(--tv-sidebar); }
+
+.popup-tool-open, .popup-tool-open body { width: 700px; }
+.popup-tool-open #app { display: flex; flex-direction: column; }
+.popup-tool-open .popup-footer {
+  order: -1;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-top: 0;
+  border-bottom: 1px solid var(--tv-border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.popup-tool-open .popup-header { order: -2; }
+.popup-tool-open .popup-navigation { flex: 1; }
+.popup-back {
+  flex: none;
+  align-self: stretch;
+  padding: 4px 8px;
+  color: var(--tv-primary-text);
+  background: var(--tv-card);
+  border: 1px solid var(--tv-border-strong);
+  border-radius: var(--tv-radius-md);
+  cursor: pointer;
+}
+.popup-back:hover { background: var(--tv-primary-soft); }
+@media (max-width: 420px) {
+  .popup-tool-open .popup-footer { flex-wrap: wrap; }
+  .popup-tool-open .popup-navigation { flex-basis: 100%; }
+}
