@@ -25,7 +25,6 @@ interface CompareResultItem {
 const ENGINE_NAMES_ZH: Record<string, string> = {
   google: '谷歌',
   bing: '微软',
-  mymemory: 'MyMemory',
   deepl: 'DeepL',
   openai: 'OpenAI 兼容',
   deepseek: 'DeepSeek',
@@ -37,7 +36,6 @@ const ENGINE_NAMES_ZH: Record<string, string> = {
 const ENGINE_NAMES_EN: Record<string, string> = {
   google: 'Google',
   bing: 'Microsoft',
-  mymemory: 'MyMemory',
   deepl: 'DeepL',
   openai: 'OpenAI-compatible',
   deepseek: 'DeepSeek',

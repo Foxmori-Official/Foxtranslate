@@ -56,6 +56,7 @@ describe("looksLikeLang", () => {
   it("日文：CJK 高且含假名 → ja", () => {
     // 汉字为主但含假名 → ja
     expect(looksLikeLang("日本語の文章本文", "ja")).toBe(true);
+    expect(looksLikeLang("日本語の文章本文", "zh-CN")).toBe(false);
   });
   it("纯汉字无假名 → 不判 ja（契约：ja 必须有假名，防中日混淆）", () => {
     expect(looksLikeLang("日本語文章本文", "ja")).toBe(false);

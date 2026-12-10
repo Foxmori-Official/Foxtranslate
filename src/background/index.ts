@@ -5,6 +5,7 @@ import { assertMessageAccess, isExtensionPage } from './messagePolicy'
 import { fetchProviderModels } from './models'
 import { clearAll as clearTranslationCache } from './cache'
 import { mergeSubtitlePreferences, normalizeConfig } from '../shared/config'
+import { TEXT_TRANSLATION_MAX_CHARS } from '../shared/translationLimits'
 import { toPageConfig } from '../shared/pageConfig'
 import { translate, translateTexts, detectLang, aiAssist, aiChat } from './translate'
 import { compareTranslate } from './compare'
@@ -58,6 +59,9 @@ async function handle(msg: BgRequest, sender?: chrome.runtime.MessageSender, sig
       const { targetLang, sourceLang, context, immediate, scope, provider } = msg
       if (provider !== undefined && (typeof provider !== 'string' || !Object.hasOwn(ENGINES, provider))) {
         throw new Error('The selected translation engine is unavailable.')
+      }
+      if (scope === 'text' && (typeof msg.text !== 'string' || msg.text.length > TEXT_TRANSLATION_MAX_CHARS || !msg.text.trim())) {
+        throw new Error('Text translation requires between 1 and 20,000 characters.')
       }
       const requestConfig = provider === undefined ? config : { ...config, engine: { ...config.engine, provider } }
       const result = await translate(msg.text, {

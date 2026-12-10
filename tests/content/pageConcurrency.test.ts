@@ -20,11 +20,16 @@ class TestObserver {
   }
 }
 
+function setPageParagraphs(count: number) {
+  document.body.innerHTML = '<main>' + Array.from({ length: count }, (_, n) => `<p>This paragraph contains useful information about language learning, example ${n}.</p>`).join('') + '</main>'
+}
+
 beforeEach(() => {
   config = structuredClone(DEFAULT_PAGE_CONFIG)
+  config.engine.provider = 'deepl'
   releases = []
   requests = 0
-  document.body.innerHTML = '<main>' + Array.from({ length: 40 }, (_, n) => `<p>This paragraph contains useful information about language learning, example ${n}.</p>`).join('') + '</main>'
+  setPageParagraphs(40)
   vi.stubGlobal('IntersectionObserver', TestObserver)
   vi.stubGlobal('requestIdleCallback', (fn: IdleRequestCallback) => setTimeout(() => fn({ didTimeout: false, timeRemaining: () => 50 }), 0))
   vi.stubGlobal('cancelIdleCallback', clearTimeout)
@@ -55,6 +60,47 @@ it.each([1, 5, 8])('admits %s single requests and refills after each result', as
   expect(requests).toBe(concurrency)
   releases[0]()
   await vi.waitFor(() => expect(requests).toBe(concurrency + 1))
+})
+
+it.each(['google', 'bing'])('queues the whole page for %s with 64 single requests independent of settings', async provider => {
+  setPageParagraphs(80)
+  config.engine.provider = provider
+  config.batch.concurrency = 1
+  await translator.toggle()
+  await vi.waitFor(() => expect(requests).toBe(64))
+  expect(observer.elements.size).toBe(0)
+  releases.shift()!()
+  await vi.waitFor(() => expect(requests).toBe(65))
+  for (let done = 1; done < 80;) {
+    await vi.waitFor(() => expect(releases.length).toBeGreaterThan(0))
+    const active = releases.splice(0)
+    active.forEach(resolve => resolve())
+    done += active.length
+  }
+  await vi.waitFor(() => expect(translator.translatedCount).toBe(80))
+})
+
+it('translates Japanese headings, short links and card labels once per unit', async () => {
+  config.engine.provider = 'google'
+  document.body.innerHTML = `
+    <main lang="ja">
+      <h2 id="heading">最新<strong>情報</strong></h2>
+      <p id="introduction">日本庭園の自然観察資料を毎週公開しています。</p>
+      <nav><a id="link" href="#heading">作品一覧</a></nav>
+      <div><span id="label">開催日</span></div>
+      <section lang="zh-CN"><p id="chinese">这段文字已经是简体中文。</p></section>
+      <div contenteditable><p id="draft">日本庭園の非公開の下書きです。</p></div>
+    </main>`
+  await translator.toggle()
+  await vi.waitFor(() => expect(requests).toBe(4))
+  expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ text: '作品一覧', sourceLang: 'ja' }))
+  releases.forEach(resolve => resolve())
+  await vi.waitFor(() => expect(translator.translatedCount).toBe(4))
+  for (const id of ['heading', 'introduction', 'link', 'label']) {
+    expect(document.querySelectorAll(`#${id} tv-translation`)).toHaveLength(1)
+  }
+  expect(document.querySelector('#draft tv-translation')).toBeNull()
+  expect(document.querySelector('#chinese tv-translation')).toBeNull()
 })
 
 it('supplies enough paragraphs for multiple full AI batches instead of stopping at four', async () => {

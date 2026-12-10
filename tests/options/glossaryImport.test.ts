@@ -23,7 +23,6 @@ describe("getEngineOptions", () => {
       "foxmori",
       "google",
       "bing",
-      "mymemory",
       "deepl",
       "openai",
       "deepseek",
@@ -37,11 +36,11 @@ describe("getEngineOptions", () => {
 
   it("customEngines 追加在内置引擎之后，id 带 custom: 前缀，name 取 entry.name", () => {
     const opts = getEngineOptions(cfgWithCustomEngines());
-    expect(opts.length).toBe(12);
-    expect(opts[10]).toMatchObject({ id: "custom:abc123", name: "我的引擎" });
-    expect(opts[11]).toMatchObject({ id: "custom:def456", name: "备用引擎" });
+    expect(opts.length).toBe(11);
+    expect(opts[9]).toMatchObject({ id: "custom:abc123", name: "我的引擎" });
+    expect(opts[10]).toMatchObject({ id: "custom:def456", name: "备用引擎" });
     // 自定义引擎使用 custom 图标
-    expect(opts[10].icon).toContain("custom");
+    expect(opts[9].icon).toContain("custom");
   });
 
   it("旧单 custom 引擎不出现在下拉中", () => {

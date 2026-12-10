@@ -21,7 +21,7 @@ import type { Config } from '../shared/config'
 import { fmt, resolveUiLang, normalizeUiLang, t, UI_LANGS, type ResolvedLang } from '../shared/i18n'
 import { watchUiLang } from '../shared/i18n-pages'
 import type { BgRequest, BgResponse, TranslateResult } from '../shared/protocol'
-import { BUILTIN_ENGINES, engineName } from '../shared/engines'
+import { BUILTIN_ENGINES, FREE_ENGINE_IDS, engineName } from '../shared/engines'
 
 // ===== 消息封装 =====
 
@@ -48,7 +48,6 @@ const ENGINE_ICON_FILES: Record<string, string> = {
   foxmori: 'engine-icons/foxmori.svg',
   google: 'engine-icons/google.svg',
   bing: 'engine-icons/bing.svg',
-  mymemory: 'engine-icons/mymemory.png',
   deepl: 'engine-icons/deepl.svg',
   openai: 'engine-icons/openai.svg',
   deepseek: 'engine-icons/deepseek.svg',
@@ -385,7 +384,7 @@ function buildStep1(cfg: Config): HTMLElement {
     el('p', 'ob-service-hint', uiCopy('serviceHint', uiLang)),
   )
 
-  if (!['google', 'bing', 'mymemory'].includes(cfg.engine.provider)) {
+  if (!FREE_ENGINE_IDS.includes(cfg.engine.provider)) {
     const configure = el('a', 'ob-configure', uiCopy('configure', uiLang))
     configure.href = chrome.runtime.getURL('options.html#engine')
     configure.target = '_blank'

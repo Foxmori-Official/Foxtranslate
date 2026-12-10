@@ -168,15 +168,14 @@ describe("通用标签页", () => {
     ).toBe("en");
   });
 
-  it("引擎标签页保留服务和性能卡片，移除超时设置并保留连接测试", async () => {
+  it("免费引擎页面显示翻译服务和连接测试", async () => {
     await boot(structuredClone(DEFAULT_CONFIG));
     qs<HTMLButtonElement>('[data-tab="engine"]').click();
     await flush();
 
     const cards = document.querySelectorAll(".content > .card");
-    expect(cards.length).toBe(2);
+    expect(cards.length).toBe(1);
     expect(cards[0].querySelector(".card-title")?.textContent).toBe("翻译服务");
-    expect(cards[1].querySelector(".card-title")?.textContent).toBe("翻译性能");
     expect(cardTitles()).not.toContain("请求超时");
 
     const engineCard = cards[0];

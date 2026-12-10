@@ -1,6 +1,6 @@
 import type { BgRequest } from '../shared/protocol'
 
-const PAGES = new Set(['/options.html', '/popup.html', '/onboarding.html', '/files.html', '/review.html', '/privacy.html'])
+const PAGES = new Set(['/options.html', '/popup.html', '/onboarding.html', '/text.html', '/files.html', '/review.html', '/privacy.html'])
 const CONTENT_ACTIONS = new Set<BgRequest['kind']>([
   'translate', 'cancelTranslation', 'detectLang', 'compareTranslate', 'aiAssist', 'aiChat',
   'getPageConfig', 'getHighlights', 'saveWord', 'setBadge',
@@ -23,7 +23,8 @@ export function assertMessageAccess(message: BgRequest, sender?: chrome.runtime.
     let url: URL
     try { url = new URL(sender.url) } catch { throw new Error('无效的消息来源。') }
     if ((url.protocol === 'https:' || url.protocol === 'http:') && (sender.origin === undefined || sender.origin === url.origin)) {
-      if (CONTENT_ACTIONS.has(message.kind)) return
+      const fromTextWorkspace = message.kind === 'translate' && message.scope === 'text'
+      if (CONTENT_ACTIONS.has(message.kind) && !fromTextWorkspace) return
       if (message.kind === 'command' && message.cmd === 'openOptions') return
       if (url.origin === 'https://www.youtube.com' && (
         message.kind === 'setSubtitlePreferences' || (message.kind === 'command' && message.cmd === 'openVideoOptions')

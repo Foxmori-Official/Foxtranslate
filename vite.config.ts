@@ -16,6 +16,7 @@ export default defineConfig({
         popup: resolve(__dirname, 'src/popup/index.html'),
         options: resolve(__dirname, 'src/options/index.html'),
         review: resolve(__dirname, 'src/review/index.html'),
+        text: resolve(__dirname, 'src/text/index.html'),
         files: resolve(__dirname, 'src/files/index.html'),
         onboarding: resolve(__dirname, 'src/onboarding/index.html'),
         privacy: resolve(__dirname, 'src/privacy/index.html'),

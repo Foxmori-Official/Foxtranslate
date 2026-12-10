@@ -204,7 +204,7 @@ describe('syncCustomEngines', () => {
     expect(ENGINES['custom:e1']).toBeUndefined()
     expect(ENGINES['custom:e2']).toBeUndefined()
     // 内置条目（含旧版单发 custom 引擎）原样保留
-    for (const id of ['google', 'bing', 'mymemory', 'deepl', 'openai', 'deepseek', 'claude', 'gemini', 'foxmori', 'libretranslate', 'custom']) {
+    for (const id of ['google', 'bing', 'deepl', 'openai', 'deepseek', 'claude', 'gemini', 'foxmori', 'libretranslate', 'custom']) {
       expect(ENGINES[id]).toBeDefined()
     }
   })
@@ -343,7 +343,7 @@ describe('endpointUrlOf', () => {
   })
 
   it('免费引擎返回 null（无需端点授权）', () => {
-    for (const p of ['google', 'bing', 'mymemory', 'deepl']) {
+    for (const p of ['google', 'bing', 'deepl']) {
       expect(endpointUrlOf(makeConfig((c) => { c.engine.provider = p }))).toBeNull()
     }
   })
@@ -364,7 +364,7 @@ describe('isAiProvider', () => {
   })
 
   it('机器引擎与旧版 custom 不算 AI 引擎', () => {
-    for (const p of ['google', 'bing', 'mymemory', 'deepl', 'libretranslate', 'custom', '']) {
+    for (const p of ['google', 'bing', 'deepl', 'libretranslate', 'custom', '']) {
       expect(isAiProvider(p)).toBe(false)
     }
   })

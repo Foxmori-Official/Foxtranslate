@@ -13,13 +13,12 @@ describe('getEngineOptions', () => {
     expect(options[0].name).toBe('Foxmori')
   })
 
-  it('内置引擎顺序：foxmori 后依次为 google/bing/mymemory/deepl/openai/deepseek/claude/gemini/libretranslate', () => {
+  it('内置引擎顺序：foxmori 后依次为 google/bing/deepl/openai/deepseek/claude/gemini/libretranslate', () => {
     const ids = getEngineOptions(cfg()).map((o) => o.id)
     expect(ids).toEqual([
       'foxmori',
       'google',
       'bing',
-      'mymemory',
       'deepl',
       'openai',
       'deepseek',
@@ -36,16 +35,15 @@ describe('getEngineOptions', () => {
         { id: 'bar', name: '另一个', endpoint: 'https://b.com/v1', apiKey: 'k', model: 'm', headersJson: '' },
       ]),
     )
-    expect(options).toHaveLength(12)
-    expect(options[10]).toMatchObject({ id: 'custom:foo', name: '我的引擎' })
-    expect(options[11]).toMatchObject({ id: 'custom:bar', name: '另一个' })
+    expect(options).toHaveLength(11)
+    expect(options[9]).toMatchObject({ id: 'custom:foo', name: '我的引擎' })
+    expect(options[10]).toMatchObject({ id: 'custom:bar', name: '另一个' })
   })
 })
 
 describe('引擎图标映射', () => {
   it('foxmori 与用户提供的图标用 png，其余内置引擎用同名 svg', () => {
     expect(engineIconFor('foxmori')).toBe('engine-icons/foxmori.svg')
-    expect(engineIconFor('mymemory')).toBe('engine-icons/mymemory.png')
     expect(engineIconFor('libretranslate')).toBe('engine-icons/libretranslate.png')
     for (const id of ['google', 'bing', 'deepl', 'openai', 'deepseek', 'claude', 'gemini']) {
       expect(engineIconFor(id)).toBe(`engine-icons/${id}.svg`)

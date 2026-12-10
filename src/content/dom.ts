@@ -9,7 +9,7 @@ const SKIP_SELECTOR = [
   'script', 'style', 'noscript', 'template', 'iframe', 'textarea', 'select', 'canvas',
   'svg', 'math', 'video', 'audio', 'object', 'embed', 'map', 'datalist', 'dialog',
   'pre', 'code', 'kbd', 'samp', 'var', // 代码类作为容器整体不翻；作为内联由占位符保留
-  '[contenteditable="true"]', '[translate="no"]', '.notranslate', '.sr-only',
+  '[contenteditable]:not([contenteditable="false"])', '[translate="no"]', '.notranslate', '.sr-only',
   '[data-tv-owned]', '[data-tv-translated]', 'tv-translation',
 ].join(',')
 
@@ -20,7 +20,7 @@ const SEMANTIC_SELECTOR = [
 ].join(',')
 
 /** 叶子兜底容器 */
-const LEAF_SELECTOR = 'div, section, article, aside, main, header, footer, span, label, button'
+const LEAF_SELECTOR = 'div, section, article, aside, main, header, footer, a, span, label, button, strong, em, b, i'
 const DISCOVERY_SKIP = SKIP_SELECTOR.replace('[data-tv-translated],', '')
 
 /** 递归抽取时停止下钻的块级子元素（其文本属于独立单元） */
@@ -70,18 +70,30 @@ function escapeHtml(s: string): string {
 
 function isVisible(el: Element): boolean {
   const st = getComputedStyle(el)
-  return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0'
+  return st.display !== 'none' && st.visibility !== 'hidden' && st.visibility !== 'collapse' &&
+    st.opacity !== '0' && st.contentVisibility !== 'hidden'
 }
 
-/** 向上检查是否处于导航/页头页脚/扩展 UI 中（遇到 article/main 停止，其内部 header 视为正文） */
+function hasVisibleBox(el: Element): boolean {
+  // display:contents has visible text but no box of its own.
+  let container = el
+  while (container.parentElement && getComputedStyle(container).display === 'contents') {
+    container = container.parentElement
+    if (!isVisible(container)) return false
+  }
+  return container.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false
+}
+
+/** Skip site chrome. Navigation inside an article or main can carry content labels. */
 function inChromelessRegion(el: Element): boolean {
   let cur: Element | null = el.parentElement
   while (cur && cur !== document.body) {
     const tag = cur.tagName
     const role = cur.getAttribute('role')
     if (tag === 'ARTICLE' || tag === 'MAIN' || role === 'main') return false
-    if (tag === 'NAV' || role === 'navigation' || role === 'toolbar' || role === 'menubar' || role === 'tablist')
-      return true
+    if (role === 'toolbar' || role === 'menubar' || role === 'tablist') return true
+    if (tag === 'NAV' || role === 'navigation')
+      return !cur.closest('article, main, [role="main"]')
     if ((tag === 'HEADER' || tag === 'FOOTER' || role === 'banner' || role === 'contentinfo') &&
         !cur.closest('article, main, [role="main"]')) return true
     if (cur.hasAttribute('data-tv-owned')) return true
@@ -133,6 +145,7 @@ export function extractText(el: Element): ExtractedText | null {
           continue
         }
         if (e.tagName === 'IMG') {
+          if (!isVisible(e)) continue
           const alt = normalizeText(e.getAttribute('alt') ?? '')
           if (alt.length >= 3 && !isIdentifierLike(alt)) out.push(alt)
           continue
@@ -179,25 +192,29 @@ export interface Unit extends ExtractedText {
   element: Element
 }
 
-function structuralCandidate(el: Element): boolean {
-  return el.matches(SEMANTIC_SELECTOR) || (el.matches(LEAF_SELECTOR) &&
-    Array.from(el.childNodes).some(node => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length >= 12))
+function structuralCandidate(el: Element, minLength = 2): boolean {
+  if (el.matches(SEMANTIC_SELECTOR)) return true
+  if (!el.matches(LEAF_SELECTOR)) return false
+  // A short label in a container with independent blocks must not claim the whole container.
+  const threshold = Array.from(el.children).some(child => BLOCK_CHILD_TAGS.has(child.tagName)) ? 12 : minLength
+  return Array.from(el.childNodes).some(node =>
+    node.nodeType === Node.TEXT_NODE && isMeaningfulText(node.textContent ?? '', threshold))
 }
 
 /** Find the local text unit, including sites that put paragraphs in divs or spans. */
 export function findHoverUnit(target: Element): HTMLElement | null {
-  if (target.closest(DISCOVERY_SKIP + ', input, [contenteditable]:not([contenteditable="false"])')) return null
+  if (target.closest(DISCOVERY_SKIP + ', input')) return null
   let fallback: HTMLElement | null = null
   for (let el: Element | null = target; el && el !== document.body; el = el.parentElement) {
     if (!(el instanceof HTMLElement)) continue
     if (el.matches(SEMANTIC_SELECTOR)) return el
-    if (!fallback && structuralCandidate(el)) fallback = el
+    if (!fallback && structuralCandidate(el, 12)) fallback = el
     if (BLOCK_CHILD_TAGS.has(el.tagName)) return fallback
   }
   return fallback
 }
 
-/** Cheap discovery is consumed in idle slices; text and style checks wait for intersection. */
+/** Cheap discovery is consumed in idle slices. */
 export function* discoverCandidates(root: ParentNode): Generator<Element | null> {
   if (root instanceof Element && root.closest(DISCOVERY_SKIP)) return
   if (root instanceof HTMLElement && structuralCandidate(root)) yield root
@@ -215,27 +232,33 @@ export function* discoverCandidates(root: ParentNode): Generator<Element | null>
 export function coveredByParent(el: Element, targetLang: string): boolean {
   for (let child = el, parent = el.parentElement; parent; child = parent, parent = parent.parentElement) {
     if (BLOCK_CHILD_TAGS.has(child.tagName)) return false
-    if (structuralCandidate(parent) && isValidUnit(parent, targetLang) !== 'skip') return true
+    if (!structuralCandidate(parent)) continue
+    const validity = isValidUnit(parent, targetLang)
+    if (validity === 'ok' || validity === 'done') return true
   }
   return false
 }
 
 /** 元素是否为合法翻译单元 */
-export function isValidUnit(el: Element, targetLang: string): 'ok' | 'skip' | 'done' {
+export function isValidUnit(el: Element, targetLang: string): 'ok' | 'skip' | 'done' | 'hidden' {
   if (!(el instanceof HTMLElement) || !el.isConnected) return 'skip'
-  if (el.closest('[data-tv-owned]')) return 'skip'
+  if (el.closest(DISCOVERY_SKIP)) return 'skip'
   if (el.hasAttribute('data-tv-translated')) return 'done'
-  if (el.matches(SKIP_SELECTOR)) return 'skip'
   if (inChromelessRegion(el)) return 'skip'
-  if (!isVisible(el)) return 'skip'
+  if (!isVisible(el) || !hasVisibleBox(el)) return 'hidden'
   const extracted = extractText(el)
   if (!extracted) return 'skip'
   // 占位标签（<aN>/{{n}}）不参与"是否有意义/是否已是目标语言"的判断
-  const text = extracted.text.replace(/<\/?a\d+>/gi, ' ')
-  if (!isMeaningfulText(text.replace(/\n/g, ' '), 2)) return 'skip'
-  if (isIdentifierLike(text.replace(/\n/g, ' '))) return 'skip'
-  if (looksLikeLang(text, targetLang)) return 'done' // 已是目标语言：标记完成不再处理
+  const text = extracted.text.replace(/<\/?a\d+>|\{\{\d+\}\}/gi, '')
+  if (!isMeaningfulText(text)) return 'skip'
+  // The document's Japanese language tag also covers labels written entirely in kanji.
+  if (looksLikeLang(text, targetLang) &&
+      !(/^zh(?:-|$)/i.test(targetLang) && hasJapaneseLanguage(el))) return 'done'
   return 'ok'
+}
+
+export function hasJapaneseLanguage(el: Element): boolean {
+  return /^ja(?:[-_]|$)/i.test(el.closest('[lang]')?.getAttribute('lang')?.trim() ?? '')
 }
 
 function coversEnough(root: ParentNode, accepted: Element[]): boolean {
@@ -274,11 +297,7 @@ export function findCandidates(root: ParentNode, targetLang: string): Element[] 
     const leafAccepted: Element[] = []
     for (const el of leafs) {
       if (semantic.has(el)) continue
-      if (!el.childNodes.length) continue
-      const hasDirectText = Array.from(el.childNodes).some(
-        (n) => n.nodeType === Node.TEXT_NODE && (n as Text).data.trim().length >= 12,
-      )
-      if (!hasDirectText) continue
+      if (!structuralCandidate(el)) continue
       if (isValidUnit(el, targetLang) === 'ok') leafAccepted.push(el)
     }
     const parents = new Set(accepted)

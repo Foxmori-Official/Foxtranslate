@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Foxtranslate</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <div class="fox-shell">
+      <main class="fox-main">
+        <h1 id="page-title"></h1>
+        <form id="translation-form" class="translation-card" aria-labelledby="page-title">
+          <div class="translation-controls">
+            <label><span id="engine-label"></span><select id="engine" required></select></label>
+            <label><span id="target-label"></span><select id="target" required></select></label>
+            <button id="translate" class="primary" type="submit" disabled></button>
+          </div>
+          <div class="translation-editors">
+            <section class="editor">
+              <div class="editor-heading">
+                <label id="source-label" for="source"></label>
+                <button id="clear" type="button" disabled></button>
+              </div>
+              <textarea id="source" dir="auto" spellcheck="false"></textarea>
+            </section>
+            <section class="editor result">
+              <div class="editor-heading">
+                <label id="output-label" for="output"></label>
+                <button id="copy" type="button" disabled></button>
+              </div>
+              <textarea id="output" dir="auto" readonly></textarea>
+            </section>
+          </div>
+          <div class="translation-footer">
+            <span id="status" role="status"></span>
+            <span id="length"></span>
+          </div>
+        </form>
+      </main>
+    </div>
+  </body>
+</html>

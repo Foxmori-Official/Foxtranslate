@@ -1,12 +1,13 @@
 // PageTranslator：整页双语翻译编排。
-// IntersectionObserver 提前翻译视野附近的内容 + 并发队列 + MutationObserver 动态跟进。
-import { discoverCandidates, coveredByParent, isValidUnit, extractText, buildTranslationHtml } from './dom'
+// 免费引擎直接排入整页，其他引擎预翻译视口附近内容，两个模式均跟进动态内容。
+import { discoverCandidates, coveredByParent, isValidUnit, extractText, buildTranslationHtml, hasJapaneseLanguage } from './dom'
 import { injectTranslation, removeTranslation, removeAllTranslations, showLoading, showError, clearStatus } from './render'
 import { normalizeText, sameText } from '../core/text'
 import type { PageConfig } from '../shared/pageConfig'
 import type { BgResponse, TranslateResult } from '../shared/protocol'
-import { isAiProvider } from '../shared/engines'
-import { normalizeConcurrency, normalizeBatchMaxTexts } from '../shared/translationLimits'
+import { FREE_ENGINE_IDS, isAiProvider } from '../shared/engines'
+import { FREE_ENGINE_CONCURRENCY, normalizeConcurrency, normalizeBatchMaxTexts } from '../shared/translationLimits'
+import { scriptStats } from '../core/detect'
 import { ct } from './uiLang'
 
 const IO_ROOT_MARGIN = '1200px 0px'
@@ -63,8 +64,14 @@ function sourceText(el: Element): string {
 type TranslationSettings = Pick<PageConfig, 'general' | 'style' | 'contextAware'>
 type PageTranslationSettings = TranslationSettings & Pick<PageConfig, 'engine' | 'batch'>
 
-async function requestTranslate(text: string, config: TranslationSettings, signal?: AbortSignal): Promise<TranslateResult> {
+async function requestTranslate(el: Element, text: string, config: TranslationSettings, signal?: AbortSignal): Promise<TranslateResult> {
   signal?.throwIfAborted()
+  let sourceLang = config.general.sourceLang
+  if (sourceLang === 'auto' && hasJapaneseLanguage(el)) {
+    // An auto-detected kanji-only label may otherwise be treated as already Chinese.
+    const { cjk, kana } = scriptStats(text)
+    if (cjk > 0 && kana === 0) sourceLang = 'ja'
+  }
   const requestId = crypto.randomUUID()
   let cancel: (() => void) | undefined
   try {
@@ -80,7 +87,7 @@ async function requestTranslate(text: string, config: TranslationSettings, signa
         kind: 'translate',
         text,
         targetLang: config.general.targetLang,
-        sourceLang: config.general.sourceLang,
+        sourceLang,
         scope: 'page',
         requestId,
         // 仅开关开启时附带页面上下文；机器引擎在 background 侧忽略
@@ -90,12 +97,6 @@ async function requestTranslate(text: string, config: TranslationSettings, signa
     if (!resp.ok) throw new Error(resp.error)
     return resp.data
   } finally { if (cancel) signal?.removeEventListener('abort', cancel) }
-}
-
-/** The worker masks the complete paragraph before splitting it. */
-async function translateLongText(text: string, config: TranslationSettings, signal?: AbortSignal): Promise<string> {
-  signal?.throwIfAborted()
-  return (await requestTranslate(text, config, signal)).text
 }
 
 /** 立即翻译单个元素（悬停翻译复用）。返回是否成功注入。 */
@@ -110,7 +111,8 @@ export async function translateElement(el: Element, config: TranslationSettings,
   const current = () => !signal?.aborted && el.isConnected && unitRequests.get(el) === request && sourceText(el) === extracted.text
   showLoading(el)
   try {
-    const translated = await translateLongText(extracted.text, config, signal)
+    // The worker masks the complete unit before splitting it.
+    const { text: translated } = await requestTranslate(el, extracted.text, config, signal)
     if (!current()) return false
     clearStatus(el)
     if (sameText(translated, extracted.text)) {
@@ -142,6 +144,7 @@ export class PageTranslator {
   private scanRoots = new Set<Element>()
   private scans: Generator<Element | null>[] = []
   private running = 0
+  private eager = false
   private moTimer: ReturnType<typeof setTimeout> | null = null
   private scanIdle: number | null = null
   private session: AbortController | null = null
@@ -168,6 +171,16 @@ export class PageTranslator {
   /** Keep successful translations and restart only unfinished work. */
   useNewEngine(): void {
     if (!this.session) return
+    const eager = FREE_ENGINE_IDS.includes(this.getConfig().engine.provider)
+    if (eager !== this.eager) {
+      this.eager = eager
+      this.io?.disconnect()
+      this.pending.clear()
+      for (const el of this.observed) {
+        if (eager) this.pending.add(el)
+        else this.io?.observe(el)
+      }
+    }
     for (const [el, controller] of this.working) {
       if (controller.signal.aborted) continue
       controller.abort()
@@ -202,6 +215,7 @@ export class PageTranslator {
 
   private activate() {
     this.session = new AbortController()
+    this.eager = FREE_ENGINE_IDS.includes(this.getConfig().engine.provider)
     this.translatedCount = 0
     this.failedCount = 0
     resetPageContext()
@@ -210,6 +224,7 @@ export class PageTranslator {
         if (observer !== this.io) return
         for (const entry of entries) {
           const el = entry.target
+          if (!this.observed.has(el)) continue
           if (!el.isConnected) this.unobserve(el)
           else if (entry.isIntersecting) this.pending.add(el)
           else this.pending.delete(el)
@@ -329,11 +344,13 @@ export class PageTranslator {
           const work = this.working.get(el)
           if (el.isConnected && !el.hasAttribute('data-tv-translated') && !this.observed.has(el) && (!work || work.signal.aborted)) {
             this.observed.add(el)
-            this.io.observe(el)
+            if (this.eager) this.pending.add(el)
+            else this.io.observe(el)
           }
         }
         if (performance.now() - started >= SCAN_BUDGET_MS || deadline.timeRemaining() < 1) break
       }
+      this.drain()
       if (this.scans.length || this.scanRoots.size) this.scheduleScan()
     }, { timeout: 100 })
   }
@@ -345,22 +362,35 @@ export class PageTranslator {
   }
 
   private drain() {
+    if (!this.session) return
     const config = this.getConfig()
     // Supply enough paragraphs to fill every AI batch slot. Actual HTTP requests
     // still share the account limiter with subtitles, selection and other tabs.
     const batchSize = config.batch.enabled && isAiProvider(config.engine.provider)
       ? normalizeBatchMaxTexts(config.batch.maxTexts) : 1
-    const window = normalizeConcurrency(config.batch.concurrency) * batchSize
-    while (this.session && this.running < window && (this.retries.size || this.pending.size)) {
+    const window = this.eager ? FREE_ENGINE_CONCURRENCY : normalizeConcurrency(config.batch.concurrency) * batchSize
+    const language = config.general.targetLang
+    const started = performance.now()
+    while (this.running < window && (this.retries.size || this.pending.size)) {
+      if (this.eager && performance.now() - started >= SCAN_BUDGET_MS) {
+        this.scheduleScan()
+        break
+      }
       const el = (this.retries.size ? this.retries : this.pending).values().next().value as Element
       this.retries.delete(el)
-      this.unobserve(el)
-      if (!el.isConnected || el.hasAttribute('data-tv-translated')) continue
-      const language = this.getConfig().general.targetLang
-      if (coveredByParent(el, language)) continue
+      this.pending.delete(el)
       const valid = isValidUnit(el, language)
-      if (valid !== 'ok') {
-        if (valid === 'done') { unitSources.set(el, sourceText(el)); el.setAttribute('data-tv-translated', 'skipped') }
+      if (valid === 'hidden') {
+        // Closed or CSS-hidden content can still appear later without a DOM insertion.
+        this.observed.add(el)
+        this.io?.observe(el)
+        continue
+      }
+      this.unobserve(el)
+      if (el.hasAttribute('data-tv-translated') || valid === 'skip' || coveredByParent(el, language)) continue
+      if (valid === 'done') {
+        unitSources.set(el, sourceText(el))
+        el.setAttribute('data-tv-translated', 'skipped')
         continue
       }
       void this.process(el, this.session.signal)

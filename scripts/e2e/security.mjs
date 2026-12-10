@@ -9,7 +9,7 @@ import { chooseTrustedOption, selectParagraph } from './helpers.mjs'
 const fixture = createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   const longPage = req.url === '/long'
-    ? '<div style="height:4000px" aria-hidden="true"></div><p id="offscreen">Offscreen audit text is only translated after scrolling.</p>' : ''
+    ? '<div style="height:4000px" aria-hidden="true"></div><p id="offscreen">Offscreen audit text translates without scrolling.</p><div id="hidden-panel" hidden><p>Hidden audit text should stay private.</p></div>' : ''
   const retryPage = req.url === '/retry' ? [1, 2, 3].map(i =>
     '<p id="retry-' + i + '">Retry audit paragraph number ' + i + ' contains useful public information.</p>').join('') : ''
   res.end(`<!doctype html><html lang="en"><title>Security fixture</title><main>
@@ -88,6 +88,7 @@ try {
     const realFetch = globalThis.fetch
     globalThis.securityCalls = 0
     globalThis.securityTexts = []
+    globalThis.microsoftTexts = []
     globalThis.fetch = async (url, init) => {
       if (String(url) === 'https://api.foxmori.com/v1/chat/completions') {
         if (new Headers(init?.headers).get('Authorization') !== 'Bearer security-fixture-key') throw new Error('Unexpected fixture credential')
@@ -102,6 +103,7 @@ try {
         return Response.json({ choices: [{ message: { content: 'Security fixture translation' } }] })
       }
       if (String(url).startsWith('https://edge.microsoft.com/translate/translatetext?')) {
+        globalThis.microsoftTexts.push(...JSON.parse(init.body))
         return Response.json([{ translations: [{ text: 'Microsoft fixture translation' }] }])
       }
       if (/^https?:/.test(String(url))) throw new Error('External network is disabled during security acceptance')
@@ -287,9 +289,8 @@ try {
   const ball = page.locator('.tv-ball')
   await ball.click()
   await page.locator('#paragraph tv-translation').waitFor()
-  // Offscreen source stays out of the background queue until near the viewport.
-  const beforeScroll = await worker.evaluate(() => globalThis.securityTexts.some(text => text.includes('Offscreen audit text')))
-  assert.equal(beforeScroll, false)
+  await page.locator('#paragraph tv-translation').waitFor()
+  assert.equal(await worker.evaluate(() => globalThis.securityTexts.some(text => text.includes('Offscreen audit text'))), false)
   await page.locator('#offscreen').scrollIntoViewIfNeeded()
   await page.locator('#offscreen tv-translation').waitFor()
   await page.evaluate(() => {
@@ -378,7 +379,16 @@ try {
   await switchPage.locator('#retry-2 tv-translation').getByText('Microsoft fixture translation').waitFor()
   assert.match(await switchPage.locator('#retry-3 tv-translation').innerText(), /Security fixture translation/)
   assert.equal(await switchPage.locator('[data-tv-error]').count(), 0)
-  console.log('PASS · cache clearing, page-wide failed retries, engine switching, trusted controls, management/storage isolation and viewport translation')
+
+  await page.goto(address + '/long')
+  await page.locator('.tv-ball').click()
+  await page.locator('#offscreen tv-translation').getByText('Microsoft fixture translation').waitFor()
+  assert.equal(await page.evaluate(() => window.scrollY), 0)
+  assert.equal(await worker.evaluate(() => globalThis.microsoftTexts.some(text => text.includes('Hidden audit text'))), false)
+  await page.locator('#offscreen').scrollIntoViewIfNeeded()
+  await page.locator('#hidden-panel').evaluate(panel => { panel.hidden = false })
+  await page.locator('#hidden-panel tv-translation').getByText('Microsoft fixture translation').waitFor()
+  console.log('PASS · cache clearing, page-wide failed retries, engine switching, trusted controls, management/storage isolation, and free and paid page scheduling')
 } finally {
   if (browser) await browser.close()
   fixture.close()

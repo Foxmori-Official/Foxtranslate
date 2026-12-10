@@ -142,14 +142,21 @@ describe('actual request budgets', () => {
     expect(calls).toEqual(['first', 'later'])
   })
 
-  it.each([[0, 1], [5, 5], [99, 8], [NaN, 3]])('enforces actual network concurrency %s as %s', async (value, expected) => {
+  it.each([
+    { provider: 'openai', value: 0, expected: 1 },
+    { provider: 'openai', value: 5, expected: 5 },
+    { provider: 'openai', value: 99, expected: 8 },
+    { provider: 'openai', value: NaN, expected: 3 },
+    ...['google', 'bing'].map(provider => ({ provider, value: 1, expected: 64 })),
+  ])('$provider uses $expected network slots with concurrency set to $value', async ({ provider, value, expected }) => {
     const c = config()
+    c.engine.provider = provider
     c.engine.keys.openai = 'bounded-fixture-' + value
     c.batch.concurrency = value
     let active = 0
     let peak = 0
     const releases: Array<() => void> = []
-    const tasks = Array.from({ length: 12 }, () => scheduleRequest(c, async () => {
+    const tasks = Array.from({ length: Math.max(12, expected + 4) }, () => scheduleRequest(c, async () => {
       peak = Math.max(peak, ++active)
       await new Promise<void>(resolve => releases.push(resolve))
       active--

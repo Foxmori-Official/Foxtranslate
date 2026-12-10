@@ -17,7 +17,7 @@ button, select { font: inherit; }
 .popup-brand img { flex: none; }
 .popup-settings-link { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
 .popup-settings-link:hover { background: var(--tv-primary-soft); }
-.popup-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.popup-navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .popup-navigation a {
   display: flex;
   align-items: center;
@@ -31,7 +31,7 @@ button, select { font: inherit; }
   font-size: 13px;
   line-height: 1.4;
 }
-.popup-nav-label { white-space: nowrap; }
+.popup-nav-label { min-width: 0; text-align: start; }
 .due-badge {
   position: absolute;
   inset: -5px -4px auto auto;

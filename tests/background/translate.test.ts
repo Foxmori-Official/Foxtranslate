@@ -29,14 +29,13 @@ vi.mock('../../src/background/engines', () => {
   const ENGINES_MOCK: Record<string, ReturnType<typeof makeEngine>> = {
     google: makeEngine('google', 'free'),
     bing: makeEngine('bing', 'free'),
-    mymemory: makeEngine('mymemory', 'free'),
     deepl: makeEngine('deepl', 'byok'),
     openai: makeEngine('openai', 'byok', true),
     deepseek: makeEngine('deepseek', 'byok', true),
   }
   return {
     ENGINES: ENGINES_MOCK,
-    FREE_CHAIN: ['google', 'bing', 'mymemory'],
+    FREE_CHAIN: ['google', 'bing'],
     resolveEngine: (id: string) => {
       const e = ENGINES_MOCK[id]
       if (!e) throw new Error(`resolveEngine: unknown engine "${id}"`)
@@ -166,18 +165,18 @@ describe('免费链', () => {
   })
 
   it('全链失败抛合并错误（含各引擎错误信息）', async () => {
-    for (const id of ['google', 'bing', 'mymemory']) {
+    for (const id of ['google', 'bing']) {
       vi.mocked(ENGINES[id].translate).mockRejectedValue(new Error(`${id} err`))
     }
     await expect(
       translate('x', { targetLang: 'zh-CN' }, makeConfig({ provider: 'google' })),
-    ).rejects.toThrow(/all free engines failed.*google.*bing.*mymemory/s)
+    ).rejects.toThrow(/all free engines failed.*google.*bing/s)
   })
 
   it('skips queued attempts after a failure and explains cooldowns even after switching free engines', async () => {
     const config = makeConfig({ provider: 'google' })
     config.batch.concurrency = 1
-    const providers = ['google', 'bing', 'mymemory']
+    const providers = ['google', 'bing']
     for (const id of providers) vi.mocked(ENGINES[id].translate).mockRejectedValue(new Error(`${id} unavailable`))
     const options = { targetLang: 'zh-CN' }
     const failed = await Promise.allSettled(Array.from({ length: 16 }, (_, i) => translate(`paragraph ${i}`, options, config)))
@@ -208,7 +207,6 @@ describe('免费链', () => {
     await expect(translate('hi', { targetLang: 'zh-CN' }, config)).rejects.toThrow('401 bad key')
     expect(ENGINES.google.translate).not.toHaveBeenCalled()
     expect(ENGINES.bing.translate).not.toHaveBeenCalled()
-    expect(ENGINES.mymemory.translate).not.toHaveBeenCalled()
   })
 })
 

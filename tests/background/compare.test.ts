@@ -29,12 +29,11 @@ vi.mock('../../src/background/engines', () => {
   const ENGINES_MOCK: Record<string, ReturnType<typeof makeEngine>> = {
     google: makeEngine('google', 'free'),
     bing: makeEngine('bing', 'free'),
-    mymemory: makeEngine('mymemory', 'free'),
     deepl: makeEngine('deepl', 'byok'),
   }
   return {
     ENGINES: ENGINES_MOCK,
-    FREE_CHAIN: ['google', 'bing', 'mymemory'],
+    FREE_CHAIN: ['google', 'bing'],
     resolveEngine: (id: string) => {
       const e = ENGINES_MOCK[id]
       if (!e) throw new Error(`resolveEngine: unknown engine "${id}"`)
@@ -122,7 +121,7 @@ describe('compareTranslate', () => {
   })
 
   it('免费引擎整链全灭时该卡片带合并 error，BYOK 引擎不受影响', async () => {
-    for (const id of ['google', 'bing', 'mymemory']) {
+    for (const id of ['google', 'bing']) {
       vi.mocked(ENGINES[id].translate).mockRejectedValue(new Error(`${id} down`))
     }
     const results = await compareTranslate('hi', 'zh-CN', ['bing', 'deepl'], makeConfig())

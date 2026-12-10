@@ -124,7 +124,7 @@ export function showError(el: Element, opts: ErrorOptions): HTMLElement {
 }
 
 export function clearStatus(el: Element) {
-  el.querySelectorAll('[data-tv-loading], [data-tv-error]').forEach((n) => n.remove())
+  el.querySelectorAll(':scope > [data-tv-loading], :scope > [data-tv-error]').forEach((n) => n.remove())
 }
 
 export { buildTranslationHtml }

@@ -7,7 +7,7 @@ import { t } from './i18n'
 import type { UiLangCode } from './i18n'
 import type { Config } from './config'
 
-export const FREE_ENGINE_IDS: readonly string[] = ['google', 'bing', 'mymemory']
+export const FREE_ENGINE_IDS: readonly string[] = ['google', 'bing']
 
 const BYOK_HINT: Record<string, string> = {
   deepl: 'deepl: missing API key. Open the Foxtranslate options page to set it.',
@@ -49,7 +49,6 @@ export const BUILTIN_ENGINES: ReadonlyArray<BuiltinEngine> = [
   { id: 'foxmori', nameKey: 'engine.foxmori', zh: 'Foxmori', descKey: 'engine.foxmoriDesc', descZh: '连接狐森账户，创建密钥并选择账户可用的模型。' },
   { id: 'google', nameKey: 'engine.google', zh: '谷歌（免费）', descKey: 'engine.googleDesc', descZh: '谷歌 gtx 免费端点，开箱即用，无需密钥。' },
   { id: 'bing', nameKey: 'engine.bing', zh: '微软（免费）', descKey: 'engine.bingDesc', descZh: '微软 Edge 翻译端点，免费引擎链备选。' },
-  { id: 'mymemory', nameKey: 'engine.mymemory', zh: 'MyMemory（免费）', descKey: 'engine.mymemoryDesc', descZh: 'MyMemory 免费接口，免费引擎链兜底。' },
   { id: 'deepl', nameKey: 'engine.deepl', zh: 'DeepL', descKey: 'engine.deeplDesc', descZh: 'DeepL 官方 API，需自备 API Key，翻译质量高。' },
   { id: 'openai', nameKey: 'engine.openai', zh: 'OpenAI 兼容', descKey: 'engine.openaiDesc', descZh: 'OpenAI / 硅基流动 / Ollama 等一切 OpenAI 兼容端点，需 API Key。' },
   { id: 'deepseek', nameKey: 'engine.deepseek', zh: 'DeepSeek', descKey: 'engine.deepseekDesc', descZh: 'DeepSeek 官方 API（OpenAI 兼容协议），需 API Key。' },

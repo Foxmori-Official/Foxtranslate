@@ -17,6 +17,8 @@ const fixture = createServer((req, res) => {
 })
 await new Promise(done => fixture.listen(0, '127.0.0.1', done))
 const address = 'http://127.0.0.1:' + fixture.address().port
+const sample = 'Reading in another language opens up new ways of seeing the world.\n\nStart with a short passage and keep the original close as you read.'
+const translation = '用另一种语言阅读，让我们从新的角度看世界。\n\n可以先从一小段开始，一边阅读，一边对照原文。'
 let browser
 try {
   await cp(sourceExtension, extension, { recursive: true })
@@ -46,7 +48,7 @@ try {
   browser.setDefaultTimeout(10_000)
   const worker = browser.serviceWorkers()[0] ?? await browser.waitForEvent('serviceworker')
   const origin = 'chrome-extension://' + new URL(worker.url()).host
-  await worker.evaluate(() => {
+  await worker.evaluate(({ sample, translation }) => {
     const realFetch = globalThis.fetch
     globalThis.fetch = async (url, init) => {
       if (String(url).startsWith('https://translate.googleapis.com/')) {
@@ -57,15 +59,19 @@ try {
           await globalThis.captionPrefetchGate
         }
         const target = params.get('tl')
+        if (text === sample && target === 'zh-CN') return Response.json([[[translation, text]], null, 'en'])
         const translated = text.startsWith('This paragraph') && ['ja', 'fr'].includes(target)
           ? 'Google · ' + target + ' · ' + text : '译文 · ' + text
         return Response.json([[[translated, text]], null, 'en'])
       }
-      if (String(url).startsWith('https://api.mymemory.translated.net/get?')) {
+      if (String(url).startsWith('https://edge.microsoft.com/translate/translatetext?')) {
         const { searchParams } = new URL(String(url))
-        if (searchParams.get('langpair') === 'en|fr') return new Response(null, { status: 503 })
-        const translatedText = ('MyMemory · ' + searchParams.get('langpair') + ' · ' + searchParams.get('q') + '\n').repeat(12)
-        return Response.json({ responseStatus: 200, responseData: { translatedText } })
+        const [text] = JSON.parse(init.body)
+        const target = searchParams.get('to')
+        if (target === 'fr') return new Response(null, { status: 503 })
+        const tagged = 'Microsoft · ' + target + ' · ' + text
+        const translatedText = text.startsWith('This paragraph') ? (tagged + '\n').repeat(12) : tagged
+        return Response.json([{ translations: [{ text: translatedText }] }])
       }
       if (String(url) === 'https://api.foxmori.com/v1/models') {
         if (new Headers(init?.headers).get('authorization') !== 'Bearer sk-fixture-foxmori') return Response.json({}, { status: 401 })
@@ -85,7 +91,7 @@ try {
       }
       return realFetch(url, init)
     }
-  })
+  }, { sample, translation })
   const controlPage = await browser.newPage()
   await controlPage.goto(origin + '/options.html')
   await controlPage.locator('.nav-btn.active').waitFor()
@@ -220,8 +226,8 @@ try {
   assert.ok(await bubble.getByRole('button', { name: '关闭', exact: true }).evaluate(node => node === document.activeElement))
   await chooseTrustedOption(selectionTarget, 'ja')
   await selectionResult.filter({ hasText: 'Google · ja · This paragraph' }).waitFor()
-  await chooseTrustedOption(selectionEngine, 'mymemory')
-  await selectionResult.filter({ hasText: 'MyMemory · en|ja · This paragraph' }).waitFor()
+  await chooseTrustedOption(selectionEngine, 'bing')
+  await selectionResult.filter({ hasText: 'Microsoft · ja · This paragraph' }).waitFor()
   const readingViewport = content.viewportSize()
   await content.setViewportSize({ width: 320, height: 360 })
   await content.waitForFunction(() => {
@@ -235,7 +241,7 @@ try {
   await capture(content, 'foxtranslate-selection-controls')
   await content.setViewportSize(readingViewport)
   await chooseTrustedOption(selectionTarget, 'fr')
-  await selectionResult.filter({ hasText: '翻译失败：mymemory: HTTP 503' }).waitFor()
+  await selectionResult.filter({ hasText: '翻译失败：bing: HTTP 503' }).waitFor()
   await chooseTrustedOption(selectionEngine, '')
   await selectionResult.filter({ hasText: 'Google · fr · This paragraph' }).waitFor()
   const readingDefaults = await config({})
@@ -252,7 +258,7 @@ try {
   await popup.locator('.controls').waitFor()
   await noHorizontalOverflow(popup)
   assert.equal(await popup.locator('body').evaluate(el => el.getBoundingClientRect().width), 360)
-  assert.equal(await popup.locator('.popup-footer .fox-nav a').count(), 2)
+  assert.equal(await popup.locator('.popup-footer .fox-nav a').count(), 3)
   const popupSettings = popup.locator('.popup-header').getByRole('link', { name: 'Settings', exact: true })
   assert.equal(await popupSettings.getAttribute('href'), origin + '/options.html')
   await assertOriginalIcon(popupSettings.locator('.tv-clay-icon'))
@@ -298,7 +304,7 @@ try {
   await updateStatus.getByText('Could not check for updates.', { exact: false }).waitFor()
   assert.equal(await about.getByRole('link', { name: 'GitHub Releases' }).getAttribute('href'), releasesUrl)
   await about.close()
-  for (const label of ['Documents', 'Vocabulary']) {
+  for (const label of ['Text translation', 'Documents', 'Vocabulary']) {
     assert.equal(await popup.getByText(label, { exact: true }).isVisible(), true)
   }
   assert.equal(await popupSettings.isVisible(), true)
@@ -322,7 +328,7 @@ try {
   await config({ uiLang: 'zh-CN', style: { styleId: 'soft-gray' } })
   await popup.reload()
   await popup.locator('.controls').waitFor()
-  for (const label of ['文档翻译', '生词复习']) {
+  for (const label of ['文本翻译', '文档翻译', '生词复习']) {
     assert.equal(await popup.getByText(label, { exact: true }).isVisible(), true)
   }
   assert.equal(await popup.locator('.popup-header').getByRole('link', { name: '设置', exact: true }).isVisible(), true)
@@ -353,9 +359,19 @@ try {
   }
   await options.setViewportSize({ width: 1440, height: 900 })
   await options.locator('[data-tab="engine"]').click()
+  assert.deepEqual(await options.locator('.engine-service-group').first().locator('[data-engine-id]').evaluateAll(
+    buttons => buttons.map(button => button.dataset.engineId),
+  ), ['google', 'bing'])
+  const concurrencyInput = options.getByRole('spinbutton', { name: '并发请求数', exact: true })
+  for (const id of ['google', 'bing']) {
+    await options.locator(`[data-engine-id="${id}"]`).click()
+    assert.equal(await concurrencyInput.count(), 0)
+    assert.equal(await options.getByRole('checkbox', { name: '启用批量翻译', exact: true }).count(), 0)
+  }
+  await options.locator('[data-engine-id="deepl"]').click()
   const previousBatch = (await config({})).batch
   for (const [raw, expected] of [['20', 8], ['0', 1], ['5', 5]]) {
-    const input = options.getByRole('spinbutton', { name: '并发请求数', exact: true })
+    const input = concurrencyInput
     assert.equal(await input.getAttribute('min'), '1')
     assert.equal(await input.getAttribute('max'), '8')
     const handle = await input.elementHandle()
@@ -366,7 +382,8 @@ try {
     assert.equal(await options.getByRole('spinbutton', { name: '并发请求数', exact: true }).inputValue(), String(expected))
   }
   await options.reload()
-  assert.equal(await options.getByRole('spinbutton', { name: '并发请求数', exact: true }).inputValue(), '5')
+  await options.locator('[data-engine-id="deepl"]').click()
+  assert.equal(await concurrencyInput.inputValue(), '5')
   await config({ batch: previousBatch })
   await options.locator('[data-tab="style"]').click()
   const stylePicker = options.getByRole('combobox', { name: '译文样式', exact: true })
@@ -393,7 +410,7 @@ try {
 
   await options.locator('[data-tab="general"]').click()
   await options.getByRole('link', { name: '文档翻译', exact: true }).waitFor()
-  assert.equal(await options.locator('.settings-workspace-nav a').count(), 2)
+  assert.equal(await options.locator('.settings-workspace-nav a').count(), 3)
   assert.equal(await options.locator('.settings-workspace-nav [data-destination="settings"]').count(), 0)
   assert.equal(await options.locator('[data-tab="account"], [data-tab="writing"], .account-overview').count(), 0)
   assert.deepEqual(await options.locator('.settings-workspace-nav').evaluate(nav => ({
@@ -759,6 +776,51 @@ try {
   await options.getByRole('heading', { name: 'AI 术语库', exact: true }).waitFor()
   await config({ engine })
 
+  const textTab = browser.waitForEvent('page')
+  await popup.getByRole('link', { name: '文本翻译', exact: true }).click()
+  const text = await textTab
+  await text.setViewportSize({ width: 1100, height: 680 })
+  await text.waitForURL(origin + '/text.html')
+  const input = text.getByRole('textbox', { name: '原文', exact: true })
+  const result = text.getByRole('textbox', { name: '译文', exact: true })
+  const textEngine = text.getByRole('combobox', { name: '翻译引擎' })
+  const textTarget = text.getByRole('combobox', { name: '目标语言' })
+  const translateText = text.getByRole('button', { name: '翻译', exact: true })
+  await text.getByRole('heading', { name: '文本翻译', exact: true }).waitFor()
+  assert.equal(await translateText.isDisabled(), true)
+  await input.fill(sample)
+  await textEngine.selectOption('bing')
+  await textTarget.selectOption('ja')
+  await translateText.click()
+  await text.waitForFunction(() => document.querySelector('#output').value.startsWith('Microsoft · ja · '))
+  await textTarget.selectOption('fr')
+  assert.equal(await result.inputValue(), '')
+  await translateText.click()
+  await text.getByRole('status').getByText('翻译失败。', { exact: false }).waitFor()
+  assert.equal(await result.inputValue(), '')
+  assert.equal((await config({})).engine.provider, engine.provider)
+
+  const longText = 'Language opens doors to the world. '.repeat(55)
+  await input.fill(longText)
+  await textTarget.selectOption('ja')
+  await translateText.click()
+  await text.waitForFunction(() => document.querySelector('#output').value.split('Microsoft · ja · ').length === 3)
+  await input.fill(sample)
+  await textEngine.selectOption('google')
+  await textTarget.selectOption('zh-CN')
+  await translateText.click()
+  await text.waitForFunction(expected => document.querySelector('#output').value === expected, translation)
+  assert.equal(await result.inputValue(), translation)
+  assert.equal(await text.getByRole('button', { name: '复制译文', exact: true }).isEnabled(), true)
+  await capture(text, 'foxtranslate-text')
+  await text.setViewportSize({ width: 390, height: 780 })
+  await noHorizontalOverflow(text)
+  await text.getByRole('button', { name: '清空', exact: true }).click()
+  assert.equal(await input.inputValue(), '')
+  assert.equal(await result.inputValue(), '')
+  assert.equal(await translateText.isDisabled(), true)
+  await text.close()
+
   const documents = await browser.newPage()
   await documents.setViewportSize({ width: 1100, height: 760 })
   await documents.goto(origin + '/files.html')
@@ -1008,7 +1070,7 @@ try {
       await capture(live, 'foxtranslate-youtube-live-unavailable')
     }
   }
-  console.log('PASS · setup languages, workspace navigation, Foxmori account, selection languages/free/AI/custom engines/keyboard, AI analysis, page translation, document export, vocabulary review, YouTube CC/track changes/seek priority, menu/styles/SRT/shortcuts, CSP bridge and SPA')
+  console.log('PASS · setup languages, workspace navigation, Foxmori account, selection languages/free/AI/custom engines/keyboard, AI analysis, page translation, text translation, document export, vocabulary review, YouTube CC/track changes/seek priority, menu/styles/SRT/shortcuts, CSP bridge and SPA')
 } finally {
   await browser?.close()
   await new Promise(done => fixture.close(done))

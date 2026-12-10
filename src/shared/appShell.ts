@@ -2,6 +2,7 @@ import { uiCopy } from './interface'
 import { clayIcon } from './ui/clayIcon'
 
 const ROUTES = [
+  { page: 'text', path: 'text.html' },
   { page: 'files', path: 'files.html' },
   { page: 'review', path: 'review.html' },
   { page: 'settings', path: 'options.html' },
@@ -21,7 +22,7 @@ export function appNavigation(active: AppPage | null, lang: string, icons = fals
     if (icons) {
       link.title = label
       link.setAttribute('aria-label', label)
-      link.append(clayIcon(page))
+      link.append(clayIcon(page === 'text' ? 'engine' : page))
     } else {
       link.textContent = label
     }

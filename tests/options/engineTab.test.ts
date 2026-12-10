@@ -93,6 +93,7 @@ describe("翻译引擎标签页", () => {
   it.each(['zh-CN', 'en'] as const)("%s exposes, bounds and saves concurrency independently of batching", async lang => {
     const cfg = structuredClone(DEFAULT_CONFIG);
     cfg.uiLang = lang;
+    cfg.engine.provider = 'foxmori';
     cfg.batch.enabled = false;
     await bootEngineTab(cfg);
     const label = lang === 'en' ? 'Concurrent requests' : '并发请求数';
@@ -113,6 +114,18 @@ describe("翻译引擎标签页", () => {
     await flush();
     expect(input().value).toBe('5');
     expect(stored.batch.concurrency).toBe(5);
+  });
+
+  it("only lists Google and Microsoft as free engines and hides their performance settings", async () => {
+    await bootEngineTab(structuredClone(DEFAULT_CONFIG));
+    const group = qs(".engine-service-group");
+    const freeOptions = Array.from(group.querySelectorAll<HTMLButtonElement>('[data-engine-id]'));
+    expect(freeOptions.map(button => button.dataset.engineId)).toEqual(['google', 'bing']);
+    for (const id of ['google', 'bing', 'foxmori', 'bing']) {
+      qs<HTMLButtonElement>(`[data-engine-id="${id}"]`).click();
+      expect(document.querySelector('[aria-label="并发请求数"]') !== null).toBe(id === 'foxmori');
+      expect(document.querySelector('input[type="checkbox"][aria-label="批量翻译"]') !== null).toBe(id === 'foxmori');
+    }
   });
 
   it("左侧按服务分组，右侧显示当前引擎的配置和测试", async () => {

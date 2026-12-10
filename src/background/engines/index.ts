@@ -3,7 +3,6 @@ import { FREE_ENGINE_IDS, builtinEngineSetupError } from '../../shared/engines'
 import type { Engine, EngineContext } from './types'
 import { googleEngine } from './google'
 import { bingEngine } from './bing'
-import { mymemoryEngine } from './mymemory'
 import { deeplEngine } from './deepl'
 import { libreEngine } from './libre'
 import { createOpenAICompatEngine, openaiEngine, deepseekEngine } from './openaiCompat'
@@ -17,7 +16,6 @@ import { customEngine } from './custom'
 export const ENGINES: Record<string, Engine> = {
   google: googleEngine,
   bing: bingEngine,
-  mymemory: mymemoryEngine,
   deepl: deeplEngine,
   openai: openaiEngine,
   deepseek: deepseekEngine,

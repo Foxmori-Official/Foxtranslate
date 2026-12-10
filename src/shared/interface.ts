@@ -2,6 +2,7 @@ import { registerDict, resolveUiLang, t } from './i18n'
 
 const COPY = {
   page: ['网页翻译', 'Page translation'],
+  text: ['文本翻译', 'Text translation'],
   files: ['文档翻译', 'Documents'],
   review: ['生词复习', 'Vocabulary'],
   settings: ['设置', 'Settings'],

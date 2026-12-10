@@ -3,7 +3,7 @@ import type { PageConfig } from './pageConfig'
 
 // ===== content / popup → background =====
 export type BgRequest =
-  | { kind: 'translate'; text: string; targetLang: string; sourceLang?: string; provider?: string; context?: string; immediate?: boolean; scope?: 'youtube' | 'page'; requestId?: string }
+  | { kind: 'translate'; text: string; targetLang: string; sourceLang?: string; provider?: string; context?: string; immediate?: boolean; scope?: 'youtube' | 'page' | 'text'; requestId?: string }
   | { kind: 'cancelTranslation'; requestId: string }
   | { kind: 'translateBatch'; texts: string[]; targetLang: string; sourceLang?: string }
   | { kind: 'detectLang'; text: string }

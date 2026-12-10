@@ -184,7 +184,7 @@ describe('popup i18n（uiLang）', () => {
     expect(app.querySelector('[data-destination="review"]')?.getAttribute('aria-label')).toBe('生词复习 · 生词 3 · 到期 2')
     expect(app.querySelector('[data-destination="settings"]')?.getAttribute('aria-label')).toBe('设置')
     expect(Array.from(app.querySelectorAll('.popup-nav-label')).map(label => label.textContent))
-      .toEqual(['文档翻译', '生词复习'])
+      .toEqual(['文本翻译', '文档翻译', '生词复习'])
     expect(app.lastElementChild?.classList.contains('popup-footer')).toBe(true)
     expect(app.querySelector('.popup-header .fox-nav')).toBeNull()
     expect(app.querySelector('.popup-header .popup-settings-link')?.getAttribute('href')).toMatch(/options\.html$/)
@@ -216,7 +216,7 @@ describe('popup i18n（uiLang）', () => {
     expect(app.querySelector('[data-destination="review"]')?.getAttribute('aria-label')).toBe('Vocabulary · Words 3 · Due 2')
     expect(app.querySelector('[data-destination="settings"]')?.getAttribute('aria-label')).toBe('Settings')
     expect(Array.from(app.querySelectorAll('.popup-nav-label')).map(label => label.textContent))
-      .toEqual(['Documents', 'Vocabulary'])
+      .toEqual(['Text translation', 'Documents', 'Vocabulary'])
     expect(app.querySelector('.due-badge')?.textContent).toBe('2')
     expect(app.querySelector('.popup-account-link')?.textContent).toBe('Foxmori account')
     const modeSel = app.querySelector('.row[data-row="displayMode"] select') as HTMLSelectElement

@@ -69,8 +69,6 @@ const EXPECTED_KEYS = [
   "engine.googleDesc",
   "engine.bing",
   "engine.bingDesc",
-  "engine.mymemory",
-  "engine.mymemoryDesc",
   "engine.deepl",
   "engine.deeplDesc",
   "engine.openai",

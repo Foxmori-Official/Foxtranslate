@@ -1,6 +1,7 @@
 import type { Config } from '../shared/config'
 import { getExpert } from '../core/experts'
-import { normalizeConcurrency } from '../shared/translationLimits'
+import { FREE_ENGINE_IDS } from '../shared/engines'
+import { FREE_ENGINE_CONCURRENCY, normalizeConcurrency } from '../shared/translationLimits'
 
 /** Only hashes leave this module; credentials never become storage keys or log messages. */
 export async function stableDigest(value: unknown): Promise<string> {
@@ -99,7 +100,8 @@ export async function scheduleRequest<T>(config: Config, run: () => Promise<T>, 
     state = { active: 0, limit: 1, pending: [], blockedUntil: 0 }
     accounts.set(key, state)
   }
-  state.limit = normalizeConcurrency(config.batch.concurrency)
+  state.limit = FREE_ENGINE_IDS.includes(config.engine.provider)
+    ? FREE_ENGINE_CONCURRENCY : normalizeConcurrency(config.batch.concurrency)
   if (state.pending.length >= MAX_PENDING) throw new Error('Translation queue is full. Please try again later.')
   return new Promise<T>((resolve, reject) => {
     const limiter = state

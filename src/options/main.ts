@@ -831,7 +831,6 @@ const ENGINE_ICON_FILES: Record<string, string> = {
   foxmori: 'engine-icons/foxmori.svg',
   google: 'engine-icons/google.svg',
   bing: 'engine-icons/bing.svg',
-  mymemory: 'engine-icons/mymemory.png',
   deepl: 'engine-icons/deepl.svg',
   openai: 'engine-icons/openai.svg',
   deepseek: 'engine-icons/deepseek.svg',
@@ -990,15 +989,17 @@ function renderEngine(root: HTMLElement): void {
   detail.append(configArea)
   if (!adding) detail.append(buildEngineTest(selected.id))
   workspace.append(services, detail)
+  root.append(workspace)
+  if (!adding && FREE_ENGINE_IDS.includes(selected.id)) return
 
-  const batchCard = card(ot('opt.translationPerformance', '翻译性能'), ot('opt.concurrencyHint', '建议先使用默认值，再按速度、稳定性和服务商限制调整。同一服务账户在各页面间共享并发上限，调整后应用于后续请求。'))
+  const batchCard = card(ot('opt.translationPerformance', '翻译性能'), ot('opt.concurrencyHint', '同一服务账户在各页面间共享并发上限，调整后应用于后续请求。'))
   const concurrencyInput = buildNumberInput(normalizeConcurrency(config.batch.concurrency), TRANSLATION_CONCURRENCY.min, (v) => {
     void patchConfig({ batch: { ...config.batch, concurrency: v } })
   }, TRANSLATION_CONCURRENCY.max)
   concurrencyInput.setAttribute('aria-label', ot('opt.translationConcurrency', '并发请求数'))
   batchCard.append(
     fieldRow(ot('opt.translationConcurrency', '并发请求数'), concurrencyInput,
-      ot('opt.concurrencyGuide', '建议 2～5；默认 3；可设 1～8。免费引擎或遇到限流时建议 1～2，且不要超过服务商的并发上限。')),
+      ot('opt.concurrencyGuide', '建议 2～5；默认 3；可设 1～8。遇到限流时建议降到 1～2，并遵守服务商的并发上限。')),
     fieldRow(ot('opt.s25', '启用批量翻译'), buildSwitch(config.batch.enabled, ot('opt.s23', '批量翻译'), (v) => {
       void patchConfig({ batch: { ...config.batch, enabled: v } })
     }), ot('opt.batchEnabledGuide', 'AI 引擎建议开启，可合并短句并减少请求；如果批量翻译频繁失败，可尝试关闭。')),
@@ -1012,7 +1013,7 @@ function renderEngine(root: HTMLElement): void {
       void patchConfig({ batch: { ...config.batch, intervalMs: v } })
     }), ot('opt.batchIntervalGuide', '建议 80～200 毫秒；默认 120。调小可更快发起请求，调大更容易合并短句。')),
   )
-  root.append(workspace, batchCard)
+  root.append(batchCard)
 }
 
 function buildEngineTest(provider: string): HTMLElement {
@@ -1144,7 +1145,7 @@ function buildProviderConfig(area: HTMLElement, p: string): void {
       el('p', 'hint', ot('opt.s40', '请求头为 JSON 对象，如 {"Authorization":"Bearer xxx"}；留空则不附加。')),
     )
   } else {
-    // google / bing / mymemory：免费引擎开箱即用
+    // 免费引擎开箱即用
     area.append(el('p', 'empty', ot('opt.s41', '该引擎开箱即用，无需配置。')))
   }
 }

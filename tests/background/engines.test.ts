@@ -4,7 +4,6 @@ import type { EngineContext } from '../../src/background/engines'
 import { ENGINES, FREE_CHAIN, resolveEngine, setFetchImpl } from '../../src/background/engines'
 import { googleEngine, parseGoogleSingle } from '../../src/background/engines/google'
 import { bingEngine, toBingLang } from '../../src/background/engines/bing'
-import { MYMEMORY_MAX_CHARS, mymemoryEngine } from '../../src/background/engines/mymemory'
 import { deeplEngine, toDeepLLang } from '../../src/background/engines/deepl'
 import { libreEngine } from '../../src/background/engines/libre'
 import {
@@ -163,51 +162,6 @@ describe('bing engine', () => {
     expect(toBingLang('en')).toBe('en')
     expect(toBingLang('en-US')).toBe('en')
     expect(toBingLang('ja')).toBe('ja')
-  })
-})
-
-// ---------- mymemory ----------
-
-describe('mymemory engine', () => {
-  it('正常往返', async () => {
-    setFetchImpl(
-      makeFetch(() => jsonResponse({ responseStatus: 200, responseData: { translatedText: '你好' } }))
-    )
-    const res = await mymemoryEngine.translate('hello', 'en', 'zh-CN', makeCtx())
-    expect(res.text).toBe('你好')
-    const url = calls[0].url
-    expect(url).toContain('api.mymemory.translated.net/get')
-    expect(url).toContain(`q=hello`)
-    expect(url).toContain(`langpair=${encodeURIComponent('en|zh-CN')}`)
-  })
-
-  it("'auto' 源语言兜底为 en", async () => {
-    setFetchImpl(
-      makeFetch(() => jsonResponse({ responseStatus: 200, responseData: { translatedText: 'x' } }))
-    )
-    await mymemoryEngine.translate('hello', 'auto', 'it', makeCtx())
-    expect(calls[0].url).toContain(`langpair=${encodeURIComponent('en|it')}`)
-  })
-
-  it('responseStatus !== 200 抛错（藏在 HTTP 200 里）', async () => {
-    setFetchImpl(
-      makeFetch(() =>
-        jsonResponse({ responseStatus: 429, responseMessage: 'RATE_LIMITED', responseData: null })
-      )
-    )
-    await expect(mymemoryEngine.translate('hello', 'en', 'zh-CN', makeCtx())).rejects.toThrow(
-      /RATE_LIMITED/
-    )
-  })
-
-  it('>500 字符截断', async () => {
-    setFetchImpl(
-      makeFetch(() => jsonResponse({ responseStatus: 200, responseData: { translatedText: 'x' } }))
-    )
-    const long = 'x'.repeat(MYMEMORY_MAX_CHARS + 50)
-    await mymemoryEngine.translate(long, 'en', 'zh-CN', makeCtx())
-    const q = new URL(calls[0].url).searchParams.get('q')!
-    expect(q.length).toBe(MYMEMORY_MAX_CHARS)
   })
 })
 
@@ -488,11 +442,14 @@ describe('custom engine', () => {
 
 describe('registry', () => {
   it('注册全部引擎 + 免费链顺序', () => {
-    for (const id of ['google', 'bing', 'mymemory', 'deepl', 'openai', 'deepseek', 'libretranslate', 'custom']) {
+    for (const id of ['google', 'bing', 'deepl', 'openai', 'deepseek', 'libretranslate', 'custom']) {
       expect(ENGINES[id]).toBeDefined()
     }
-    expect(FREE_CHAIN).toEqual(['google', 'bing', 'mymemory'])
-    expect(ENGINES.google.kind).toBe('free')
+    expect(FREE_CHAIN).toEqual(['google', 'bing'])
+    for (const id of FREE_CHAIN) {
+      expect(ENGINES[id].kind).toBe('free')
+      expect(ENGINES[id].translateBatch).toBeUndefined()
+    }
     expect(ENGINES.openai.supportsBatch).toBe(true)
   })
 

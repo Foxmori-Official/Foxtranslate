@@ -27,7 +27,7 @@ Read foreign-language pages as naturally as your native tongue. Foxtranslate is 
 ✨ KEY FEATURES
 
 ✅ Bilingual page view — original and result shown paragraph by paragraph, only when visible; one click restores the original
-✅ Multiple engines — a free Google/Microsoft/MyMemory chain with failover, plus DeepL, OpenAI-compatible endpoints, self-hosted LibreTranslate and custom APIs
+✅ Multiple engines — free Google and Microsoft translation with failover, plus DeepL, OpenAI-compatible endpoints, self-hosted LibreTranslate and custom APIs
 ✅ Document translation — PDF, EPUB, DOCX, HTML, Markdown, TXT and SRT/VTT/ASS subtitles, exported side by side or alone
 ✅ Video subtitles — bilingual YouTube subtitles with smart merging, plus live captions for online meetings
 ✅ Privacy masking — emails, phone numbers, bank cards, ID numbers and API keys are masked on your device before text is sent out, then restored locally

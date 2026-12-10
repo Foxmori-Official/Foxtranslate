@@ -22,6 +22,7 @@ This page describes the current source. See the notes for each download in the [
 
 - **Read foreign-language webpages.** Switch between bilingual and translation-only views. Right-click a selection to translate it, press the configured modifier while hovering over a paragraph, or use a shortcut to translate text in an editable field.
 - **Translate video and meeting captions.** Use the fox button in the YouTube player. For browser-based Google Meet, Microsoft Teams, and Zoom, turn on captions in the meeting platform first.
+- **Translate pasted text.** Open **Text translation** from the toolbar or Settings. Choose an engine and target language, then copy the result.
 - **Translate and edit documents.** Import PDF, EPUB, DOCX, PPTX, XLSX, HTML, JSON, Markdown, TXT, SRT, VTT, or ASS. Review individual segments before downloading. PDF exports as HTML.
 - **Save and review vocabulary.** Save words and examples while reading, review due cards with FSRS, and optionally highlight saved words on webpages.
 
@@ -31,7 +32,7 @@ YouTube translation requires a readable caption track on a regular watch page. P
 
 | Setup | Services |
 | --- | --- |
-| Free without a key | Google, Microsoft, and MyMemory, with fallback among the free engines |
+| Free without a key | Google and Microsoft, with up to 64 concurrent single-segment requests per engine and fallback between the two |
 | Foxmori subscription | Connect a signed-in website account, choose an available subscription group, and configure a key |
 | Bring your own configuration | DeepL, OpenAI-compatible services, DeepSeek, Claude, Gemini, self-hosted LibreTranslate, and custom services |
 

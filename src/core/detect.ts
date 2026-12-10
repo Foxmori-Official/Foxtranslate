@@ -109,9 +109,7 @@ export function looksLikeLang(text: string, lang: string): boolean {
 
   switch (code) {
     case "zh":
-      // 中文：CJK 占比高。日文含大量汉字，可能也过此阈值——
-      // 调用方应先判 ja 再判 zh（detectPageLang 即如此）。
-      return ratio(s.cjk) > 0.35;
+      return s.kana === 0 && s.hangul === 0 && ratio(s.cjk) > 0.35;
     case "ja":
       // 日文：有假名基本可判定；或 CJK 高且假名非零（汉字多假名少的日文）
       return ratio(s.kana) > 0.05 || (ratio(s.cjk) > 0.35 && s.kana > 0);

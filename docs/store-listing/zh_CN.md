@@ -26,7 +26,7 @@ Foxtranslate - 开源双语对照翻译
 ✨ KEY FEATURES【核心功能】
 
 ✅ 双语对照——原文与译文逐段并排，滚动到可见区域才翻译，一键恢复原文
-✅ 多引擎——谷歌 / 微软 / MyMemory 免费链路失败自动切换，另支持 DeepL、OpenAI 兼容接口、可自托管的 LibreTranslate 与自定义接口
+✅ 多引擎——谷歌和微软免费服务支持失败时自动切换，另支持 DeepL、OpenAI 兼容接口、可自托管的 LibreTranslate 与自定义接口
 ✅ 文档翻译——PDF、EPUB、DOCX、HTML、Markdown、TXT 及 SRT/VTT/ASS 字幕，可导出双语对照或仅译文
 ✅ 视频字幕——YouTube 双语字幕智能断句合并，线上会议实时字幕也能翻
 ✅ 隐私脱敏——邮箱、电话、银行卡、证件号、API Key 在发送前于本机替换为占位符，译文返回后本地还原

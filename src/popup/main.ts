@@ -102,7 +102,6 @@ export const ENGINE_ICON_FILES: Record<string, string> = {
   foxmori: 'engine-icons/foxmori.svg',
   google: 'engine-icons/google.svg',
   bing: 'engine-icons/bing.svg',
-  mymemory: 'engine-icons/mymemory.png',
   deepl: 'engine-icons/deepl.svg',
   openai: 'engine-icons/openai.svg',
   deepseek: 'engine-icons/deepseek.svg',

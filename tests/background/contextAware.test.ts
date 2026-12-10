@@ -36,7 +36,6 @@ vi.mock('../../src/background/engines', () => {
   const ENGINES_MOCK: Record<string, ReturnType<typeof makeEngine>> = {
     google: makeEngine('google', 'free'),
     bing: makeEngine('bing', 'free'),
-    mymemory: makeEngine('mymemory', 'free'),
     deepl: makeEngine('deepl', 'byok'),
     openai: makeEngine('openai', 'byok', true),
     deepseek: makeEngine('deepseek', 'byok', true),
@@ -45,7 +44,7 @@ vi.mock('../../src/background/engines', () => {
   }
   return {
     ENGINES: ENGINES_MOCK,
-    FREE_CHAIN: ['google', 'bing', 'mymemory'],
+    FREE_CHAIN: ['google', 'bing'],
     resolveEngine: (id: string) => {
       const e = ENGINES_MOCK[id]
       if (!e) throw new Error(`resolveEngine: unknown engine "${id}"`)

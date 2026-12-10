@@ -38,7 +38,7 @@ export interface TranslateOptions {
   bypassCache?: boolean
   exactProvider?: boolean
   immediate?: boolean
-  scope?: 'youtube' | 'page'
+  scope?: 'youtube' | 'page' | 'text'
   signal?: AbortSignal
   targetLang: string
   sourceLang?: string
@@ -356,13 +356,14 @@ export async function translate(
   const namespace = await cacheNamespace(config, glossary.signature, context, opts.exactProvider)
   // Page chunks used to be masked separately; do not reuse their incomplete results.
   if (opts.scope === 'page') namespace.engine += ':page2'
+  if (opts.scope === 'text') namespace.engine += ':text1'
   const key = cacheKey({ ...namespace, from, to, text })
   const cached = await cacheGet(key)
   if (!opts.bypassCache && cached !== undefined) return { text: cached }
 
   const prep = prepare(text, config, glossary.matcher)
   const effConfig = context ? withPageContext(config, maskOutbound(context, config)) : config
-  const parts = opts.scope === 'page' ? splitPreparedText(prep.text, 1500) : [prep.text]
+  const parts = opts.scope === 'page' || opts.scope === 'text' ? splitPreparedText(prep.text, 1500) : [prep.text]
   const output: string[] = []
   let detectedLang: string | undefined
   for (const part of parts) {
