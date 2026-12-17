@@ -51,11 +51,13 @@ npm run check:upstreams
 npm ci
 npm run typecheck
 npm test
-npm run build
+npm run build:store
 npm run verify:package
 npx playwright install chromium
 npm run test:browser
 ```
+
+升级 PDF.js 时，解析器与 Worker 应使用同一版本的现代构建。旧版兼容包中的 IE 脚本拼接曾触发 Chrome 商店的 [Red Titanium 警告](https://developer.chrome.com/docs/webstore/troubleshooting/#obfuscation)。`npm run verify:package` 检查成品脚本和 Worker 来源。请在最低支持的 Chrome 版本验证 PDF 导入、翻译和双语 HTML 导出。
 
 浏览器集成测试使用隔离配置目录与本地或拦截后的页面。它证明控件、存储、路由、生命周期和协议能协同运行。发布前仍需在真实 Chrome、Edge 和当前 YouTube 页面验收以下流程。
 

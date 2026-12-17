@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {createServer} from 'node:http'
-import {mkdtemp,rm,writeFile} from 'node:fs/promises'
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 const out=process.env.FOXTRANSLATE_REGRESSION_RESULTS
@@ -137,22 +137,42 @@ try{
   report.checks.push({name:'Repeated HTML downloads through actual file UI',correct:first===second,firstTranslationBlocks:(first.match(/data-tv-translation/g)??[]).length,secondTranslationBlocks:(second.match(/data-tv-translation/g)??[]).length})
   await files.close();return {correct:beacons.length===0,beacons}
  })
- await check('PDF compatibility runtime restores missing optional APIs',async()=>{
-  const legacy=await browser.newPage();const errors=[];legacy.on('pageerror',error=>errors.push(error.message))
-  await legacy.addInitScript(()=>{delete Promise.try;delete URL.parse;delete Uint8Array.prototype.toBase64})
-  await legacy.goto(origin+'/files.html');await legacy.locator('input[type=file]').waitFor({state:'attached'})
-  const inputCount=await legacy.locator('input[type=file]').count()
-  const features=await legacy.evaluate(()=>({withResolvers:typeof Promise.withResolvers,try:typeof Promise.try,urlParse:typeof URL.parse}))
-  await legacy.locator('input[type=file]').setInputFiles({name:'audit.pdf',mimeType:'application/pdf',buffer:minimalPdf()})
-  await legacy.getByRole('button',{name:'开始翻译',exact:true}).click()
-  await legacy.waitForFunction(()=>document.querySelector('.status.error')||document.querySelector('.actions a')||Array.from(document.querySelectorAll('button')).some(button=>button.textContent==='下载译文'&&button.style.display!== 'none'))
-  const status=await legacy.locator('.status').textContent();await legacy.close()
-  const current=await browser.newPage();await current.goto(origin+'/files.html')
-  await current.locator('input[type=file]').setInputFiles({name:'audit.pdf',mimeType:'application/pdf',buffer:minimalPdf()})
-  await current.getByRole('button',{name:'开始翻译',exact:true}).click()
-  await current.waitForFunction(()=>document.querySelector('.status.error')||Array.from(document.querySelectorAll('button')).some(button=>button.textContent==='下载译文'&&button.style.display!== 'none'))
-  const currentStatus=await current.locator('.status').textContent();await current.close()
-  return {correct:inputCount>0&&status.includes('翻译完成')&&currentStatus.includes('翻译完成'),inputCount,features,status,currentStatus,errors,method:'Feature removal with matching legacy PDF runtime and worker.'}
+ await check('PDF extraction, translation and bilingual HTML export with the local module worker',async()=>{
+  async function translatePdf(simulateMissingApis){
+   const files=await browser.newPage()
+   const errors=[]
+   const workers=[]
+   files.on('pageerror',error=>errors.push(error.message))
+   files.on('worker',worker=>workers.push(worker.url()))
+   files.on('console',message=>{if(message.text().includes('Setting up fake worker'))errors.push(message.text())})
+   try {
+    if(simulateMissingApis)await files.addInitScript(()=>{
+     delete Promise.try;delete URL.parse;delete Uint8Array.prototype.toBase64
+     delete Math.sumPrecise
+     for(const prototype of [Map.prototype,WeakMap.prototype]){
+      delete prototype.getOrInsert;delete prototype.getOrInsertComputed
+     }
+    })
+    await files.goto(origin+'/files.html')
+    await files.locator('input[type=file]').setInputFiles({name:'audit.pdf',mimeType:'application/pdf',buffer:minimalPdf()})
+    await files.getByRole('button',{name:'开始翻译',exact:true}).click()
+    const downloadButton=files.getByRole('button',{name:'下载译文',exact:true})
+    await files.locator('.status.error').or(downloadButton).first().waitFor()
+    const status=await files.locator('.status').textContent()
+    assert.ok(status.includes('翻译完成'),status)
+    const event=files.waitForEvent('download')
+    await downloadButton.click()
+    const download=await event
+    const html=await readFile(await download.path(),'utf8')
+    assert.match(download.suggestedFilename(),/\.html$/)
+    assert.ok(html.includes('<p class="orig">Hello public PDF audit fixture.</p>'))
+    assert.ok(html.includes('<p class="trans">AUDIT-zh-CN · Hello public PDF audit fixture.</p>'))
+    assert.ok(workers.includes(origin+'/pdf.worker.js'),'PDF module worker did not start')
+    assert.deepEqual(errors,[])
+    return status
+   }finally{await files.close()}
+  }
+  return {missingApis:await translatePdf(true),native:await translatePdf(false),correct:true}
  })
  await config({subtitles:{...initial.subtitles,enabled:false},mask:{enabled:false}})
  await check('Large page discovery yields before traversing all 20000 units',async()=>{

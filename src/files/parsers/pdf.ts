@@ -3,13 +3,14 @@
  * - getDocument → 每页 getTextContent → 按 y 坐标聚行（容差 3px）→ 行距突变分段落；
  * - 扫描页（无文字）跳过；整份无文字报"扫描件不支持"；
  * - build 导出双语 HTML（原文段落 + 灰色译文段落，带页码分隔），扩展名 .html。
- * worker：public/pdf.worker.min.js（构建时进 dist，chrome.runtime.getURL 取用）。
+ * 主线程与模块 Worker 使用同一版本的 PDF.js 现代构建。
  */
-import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
+import '../pdfCompatibility.js'
+import * as pdfjs from 'pdfjs-dist'
 import { isMeaningfulText } from '../../core/text'
 import { baseNameOf, downloadName, type BuiltFile, type DocParser, type OutputMode, type ParsedDoc } from './types'
 
-pdfjs.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('pdf.worker.min.js')
+pdfjs.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('pdf.worker.js')
 
 const LINE_Y_TOLERANCE = 3
 

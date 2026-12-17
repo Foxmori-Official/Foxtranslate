@@ -1,8 +1,8 @@
 // 从 node_modules/pdfjs-dist 同步 PDF 运行时资产到 public/（这些第三方资产不入库，构建时自动恢复）
-// - legacy/build/pdf.worker.min.mjs → public/pdf.worker.min.js（与 parser 使用的构建一致）
+// - 与解析器配套的现代版未压缩 Worker 及其兼容模块
 // - cmaps/ → public/pdfjs/cmaps（CJK PDF 文本提取所需）
 // - standard_fonts/ → public/pdfjs/standard_fonts
-import { cpSync, existsSync, mkdirSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -14,10 +14,17 @@ if (!existsSync(pdfjsDist)) {
   process.exit(1)
 }
 
+// Vite 复制整个 public 目录，旧构建生成的 Worker 也会被打包。
+rmSync(join(root, 'public', 'pdf.worker.min.js'), { force: true })
+
 const jobs = [
   {
-    from: join(pdfjsDist, 'legacy', 'build', 'pdf.worker.min.mjs'),
-    to: join(root, 'public', 'pdf.worker.min.js'),
+    from: join(root, 'src', 'files', 'pdfCompatibility.js'),
+    to: join(root, 'public', 'pdfjs', 'pdfCompatibility.js'),
+  },
+  {
+    from: join(pdfjsDist, 'build', 'pdf.worker.mjs'),
+    to: join(root, 'public', 'pdfjs', 'pdf.worker.mjs'),
   },
   {
     from: join(pdfjsDist, 'cmaps'),
